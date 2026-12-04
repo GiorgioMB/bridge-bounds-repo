@@ -1,3 +1,5 @@
 import BridgeBounds.SignReduction
+import BridgeBounds.Root
 import BridgeBounds.OverlapPointwise
+import BridgeBounds.Overlap
 import BridgeBounds.Resistance

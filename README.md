@@ -12,12 +12,14 @@ Tier 1 covers the deterministic and finite-dimensional results. The probabilisti
 
 | Paper result | Lean declaration (namespace `BridgeBounds`) | Status |
 |---|---|---|
-| Lemma 1(b): $W$ is non-increasing and continuous, and strictly decreasing once a draw lies in $A$ | `W_antitone`, `W_continuous`, `W_strictAnti` | `W_antitone` and `W_strictAnti` compiled in drop 1; `W_continuous` fixed in drop 1.1 |
-| Lemma 1(c): $\hat c=\sup\{c:W(c)>0\}$ | `estimate` (definition) | the root property comes in the next drop |
-| Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | the general forms compiled in drop 1; the specializations depend on `W_continuous` (drop 1.1) |
-| Lemma 3(b), pointwise | `harmonic_le_min`, `min_le_two_harmonic` | compiled in drop 1; the integration step comes in the next drop |
-| Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | `div_mix_le_div_pair` compiled in drop 1; `two_harmonic_le_sqrt` fixed in drop 1.1 |
-| Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | compiled in drop 1; the link from the equations to expected hitting times is not formalized |
+| Lemma 1(b): $W$ is non-increasing and continuous, and strictly decreasing once a draw lies in $A$ | `W_antitone`, `W_continuous`, `W_strictAnti` | verified (drop 1.1) |
+| Lemma 1(c): $\hat c=\sup\{c:W(c)>0\}$ is the unique root of $W$ when both samples meet $A$ | `estimate` (definition), `exists_root_of_meet`, `root_unique` | drop 2, not yet compiled; stated for every realization, so it assumes $f>0$ at the posterior draws and $g>0$ at the proposal draws, which holds almost surely |
+| Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | verified (drop 1.1) |
+| Lemma 3(b), pointwise | `harmonic_le_min`, `min_le_two_harmonic` | verified (drop 1) |
+| Lemma 3(a): $H=s_1\mathbb E_p\pi^\star=s_2\mathbb E_g(1-\pi^\star)$ | `overlap`, `respStar` (definitions), `overlap_eq_s₁_mul`, `overlap_eq_s₂_mul` | drop 2, not yet compiled |
+| Lemma 3(b): $\varepsilon_B/2\le H\le\varepsilon_B$ | `bayesError` (definition), `overlap_le_bayesError`, `bayesError_le_two_overlap` | drop 2, not yet compiled; assumes $p$ and $g$ measurable and $p$ integrable |
+| Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | verified (drop 1.1) |
+| Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | verified (drop 1); the link from the equations to expected hitting times is not formalized |
 
 Each declaration's docstring names the paper result it formalizes. The names follow the paper:
 - `resp`: the responsibility $\pi_c$;

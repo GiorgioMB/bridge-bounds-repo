@@ -114,8 +114,9 @@ end Resp
 /-! ## Finite sums of continuous functions -/
 
 /-- A finite sum of continuous real functions is continuous. -/
-lemma continuous_sum_of_continuous {ι : Type*} [DecidableEq ι] (F : ι → ℝ → ℝ) :
+lemma continuous_sum_of_continuous {ι : Type*} (F : ι → ℝ → ℝ) :
     ∀ t : Finset ι, (∀ i ∈ t, Continuous (F i)) → Continuous fun c => ∑ i ∈ t, F i c := by
+  classical
   intro t
   refine Finset.induction_on t ?_ ?_
   · intro _
