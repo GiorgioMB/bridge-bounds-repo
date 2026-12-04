@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anonymous. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anonymous
+-/
 import Mathlib
 
 /-!
@@ -68,7 +73,7 @@ lemma resp_monotone (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (ha : 0 ≤ a) (hb : 0
     have h : 0 ≤ resp s₁ s₂ a b c' - resp s₁ s₂ a b c := by
       rw [hd]; exact div_nonneg hnum hden.le
     linarith
-  · push_neg at hab
+  · push Not at hab
     have ha0 : a = 0 := le_antisymm hab.1 ha
     have hb0 : b = 0 := le_antisymm hab.2 hb
     simp [resp, ha0, hb0]
@@ -91,11 +96,13 @@ lemma resp_strictMono (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (ha : 0 < a) (hb : 0
 lemma resp_continuous (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Continuous (resp s₁ s₂ a b) := by
   by_cases hab : 0 < a ∨ 0 < b
-  · show Continuous fun c => s₂ * Real.exp c * b / (s₁ * a + s₂ * Real.exp c * b)
-    refine Continuous.div ?_ ?_ fun c => (resp_den_pos hs₁ hs₂ ha hb hab c).ne'
-    · fun_prop
-    · fun_prop
-  · push_neg at hab
+  · have hnum : Continuous fun c : ℝ => s₂ * Real.exp c * b :=
+      (continuous_const.mul Real.continuous_exp).mul continuous_const
+    have hden : Continuous fun c : ℝ => s₁ * a + s₂ * Real.exp c * b :=
+      continuous_const.add hnum
+    change Continuous fun c => s₂ * Real.exp c * b / (s₁ * a + s₂ * Real.exp c * b)
+    exact hnum.div hden fun c => (resp_den_pos hs₁ hs₂ ha hb hab c).ne'
+  · push Not at hab
     have ha0 : a = 0 := le_antisymm hab.1 ha
     have hb0 : b = 0 := le_antisymm hab.2 hb
     have h : resp s₁ s₂ a b = fun _ => 0 := by
@@ -103,6 +110,21 @@ lemma resp_continuous (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (ha : 0 ≤ a) (hb :
     rw [h]; exact continuous_const
 
 end Resp
+
+/-! ## Finite sums of continuous functions -/
+
+/-- A finite sum of continuous real functions is continuous. -/
+lemma continuous_sum_of_continuous {ι : Type*} [DecidableEq ι] (F : ι → ℝ → ℝ) :
+    ∀ t : Finset ι, (∀ i ∈ t, Continuous (F i)) → Continuous fun c => ∑ i ∈ t, F i c := by
+  intro t
+  refine Finset.induction_on t ?_ ?_
+  · intro _
+    simp only [Finset.sum_empty]
+    exact continuous_const
+  · intro i u hi ih hF
+    simp only [Finset.sum_insert hi]
+    exact (hF i (Finset.mem_insert_self i u)).add
+      (ih fun j hj => hF j (Finset.mem_insert_of_mem hj))
 
 /-! ## The estimating function -/
 
@@ -175,11 +197,13 @@ lemma W_continuous (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (hf : ∀ θ, 0 ≤ f �
     Continuous (W s₁ s₂ f g post prop) := by
   have hc : ∀ θ, Continuous (resp s₁ s₂ (f θ) (g θ)) := fun θ =>
     resp_continuous hs₁ hs₂ (hf θ) (hg θ)
-  show Continuous fun c => (∑ i, (1 - resp s₁ s₂ (f (prop i)) (g (prop i)) c)) -
+  change Continuous fun c => (∑ i, (1 - resp s₁ s₂ (f (prop i)) (g (prop i)) c)) -
       ∑ j, resp s₁ s₂ (f (post j)) (g (post j)) c
   refine Continuous.sub ?_ ?_
-  · exact continuous_finset_sum _ fun i _ => continuous_const.sub (hc (prop i))
-  · exact continuous_finset_sum _ fun j _ => hc (post j)
+  · exact continuous_sum_of_continuous (fun i c => 1 - resp s₁ s₂ (f (prop i)) (g (prop i)) c)
+      Finset.univ fun i _ => continuous_const.sub (hc (prop i))
+  · exact continuous_sum_of_continuous (fun j c => resp s₁ s₂ (f (post j)) (g (post j)) c)
+      Finset.univ fun j _ => hc (post j)
 
 end EstimatingFunction
 
@@ -198,7 +222,7 @@ theorem estimate_le_iff (hW : Antitone W) (hcont : Continuous W) (c : ℝ) :
   constructor
   · intro h
     by_contra hpos
-    push_neg at hpos
+    push Not at hpos
     have hev : ∀ᶠ x in 𝓝 c, 0 < W x := (hcont.tendsto c).eventually (lt_mem_nhds hpos)
     obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hev
     have hmem : 0 < W (c + ε / 2) := by
@@ -216,16 +240,16 @@ theorem estimate_le_iff (hW : Antitone W) (hcont : Continuous W) (c : ℝ) :
     rintro _ ⟨x, hx, rfl⟩
     apply EReal.coe_le_coe_iff.mpr
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have hWx : W x ≤ W c := hW hlt.le
-    simp only [Set.mem_setOf_eq] at hx
+    simp only [Set.mem_ofPred_eq] at hx
     linarith
 
 /-- For non-increasing continuous `W`: `c ≤ ĉ → 0 ≤ W c`. -/
 theorem nonneg_of_le_estimate (hW : Antitone W) (hcont : Continuous W) (c : ℝ)
     (h : (c : EReal) ≤ estimate W) : 0 ≤ W c := by
   by_contra hneg
-  push_neg at hneg
+  push Not at hneg
   have hev : ∀ᶠ x in 𝓝 c, W x < 0 := (hcont.tendsto c).eventually (gt_mem_nhds hneg)
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hev
   have hneg' : W (c - ε / 2) < 0 := by
@@ -238,9 +262,9 @@ theorem nonneg_of_le_estimate (hW : Antitone W) (hcont : Continuous W) (c : ℝ)
     rintro _ ⟨x, hx, rfl⟩
     apply EReal.coe_le_coe_iff.mpr
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have hWx : W x ≤ W (c - ε / 2) := hW hlt.le
-    simp only [Set.mem_setOf_eq] at hx
+    simp only [Set.mem_ofPred_eq] at hx
     linarith
   have h2 : (c : EReal) ≤ ((c - ε / 2 : ℝ) : EReal) := h.trans hle
   have h3 : c ≤ c - ε / 2 := EReal.coe_le_coe_iff.mp h2

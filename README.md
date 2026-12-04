@@ -12,12 +12,12 @@ Tier 1 covers the deterministic and finite-dimensional results. The probabilisti
 
 | Paper result | Lean declaration (namespace `BridgeBounds`) | Status |
 |---|---|---|
-| Lemma 1(b): $W$ is non-increasing and continuous, and strictly decreasing once a draw lies in $A$ | `W_antitone`, `W_continuous`, `W_strictAnti` | written, not yet compiled |
+| Lemma 1(b): $W$ is non-increasing and continuous, and strictly decreasing once a draw lies in $A$ | `W_antitone`, `W_continuous`, `W_strictAnti` | `W_antitone` and `W_strictAnti` compiled in drop 1; `W_continuous` fixed in drop 1.1 |
 | Lemma 1(c): $\hat c=\sup\{c:W(c)>0\}$ | `estimate` (definition) | the root property comes in the next drop |
-| Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | written, not yet compiled |
-| Lemma 3(b), pointwise | `harmonic_le_min`, `min_le_two_harmonic` | written; the integration step comes in the next drop |
-| Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | written, not yet compiled |
-| Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | written; the link from the equations to expected hitting times is not formalized |
+| Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | the general forms compiled in drop 1; the specializations depend on `W_continuous` (drop 1.1) |
+| Lemma 3(b), pointwise | `harmonic_le_min`, `min_le_two_harmonic` | compiled in drop 1; the integration step comes in the next drop |
+| Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | `div_mix_le_div_pair` compiled in drop 1; `two_harmonic_le_sqrt` fixed in drop 1.1 |
+| Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | compiled in drop 1; the link from the equations to expected hitting times is not formalized |
 
 Each declaration's docstring names the paper result it formalizes. The names follow the paper:
 - `resp`: the responsibility $\pi_c$;
@@ -53,7 +53,7 @@ Paste the full output of `lake build`. If it is long, give for each error:
 - the error message;
 - the goal state, if Lean prints one.
 
-Also list every "declaration uses 'sorry'" warning. This drop contains no intentional `sorry`.
+Also list every "declaration uses 'sorry'" warning. No drop so far contains an intentional `sorry`. The warning suggesting `module` at the top of each file can be ignored for now.
 
 ## AI assistance
 

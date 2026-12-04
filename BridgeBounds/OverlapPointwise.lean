@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Anonymous. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anonymous
+-/
 import Mathlib
 
 /-!
@@ -54,7 +59,8 @@ lemma two_harmonic_le_sqrt {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
       mul_nonneg (mul_nonneg ha0 hb0) (sq_nonneg _)
     have expand : Real.sqrt x * Real.sqrt y * (x + y) - 2 * (x * y) =
         Real.sqrt x * Real.sqrt y * (Real.sqrt x - Real.sqrt y) ^ 2 := by
-      rw [← hxx, ← hyy]; ring
+      linear_combination (2 * y - Real.sqrt x * Real.sqrt y) * hxx +
+        (2 * (Real.sqrt x * Real.sqrt x) - Real.sqrt x * Real.sqrt y) * hyy
     linarith
 
 /-- If `m ≥ m_ij > 0` then `p q / m ≤ p q / m_ij`. -/
