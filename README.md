@@ -13,13 +13,16 @@ Tier 1 covers the deterministic and finite-dimensional results. The probabilisti
 | Paper result | Lean declaration (namespace `BridgeBounds`) | Status |
 |---|---|---|
 | Lemma 1(b): $W$ is non-increasing and continuous, and strictly decreasing once a draw lies in $A$ | `W_antitone`, `W_continuous`, `W_strictAnti` | verified (drop 1.1) |
-| Lemma 1(c): $\hat c=\sup\{c:W(c)>0\}$ is the unique root of $W$ when both samples meet $A$ | `estimate` (definition), `exists_root_of_meet`, `root_unique` | drop 2, not yet compiled; stated for every realization, so it assumes $f>0$ at the posterior draws and $g>0$ at the proposal draws, which holds almost surely |
+| Lemma 1(c): $\hat c=\sup\{c:W(c)>0\}$ is the unique root of $W$ when both samples meet $A$ | `estimate` (definition), `exists_root_of_meet`, `root_unique` | verified (drop 2); stated for every realization, so it assumes $f>0$ at the posterior draws and $g>0$ at the proposal draws, which holds almost surely |
 | Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | verified (drop 1.1) |
 | Lemma 3(b), pointwise | `harmonic_le_min`, `min_le_two_harmonic` | verified (drop 1) |
-| Lemma 3(a): $H=s_1\mathbb E_p\pi^\star=s_2\mathbb E_g(1-\pi^\star)$ | `overlap`, `respStar` (definitions), `overlap_eq_s₁_mul`, `overlap_eq_s₂_mul` | drop 2, not yet compiled |
-| Lemma 3(b): $\varepsilon_B/2\le H\le\varepsilon_B$ | `bayesError` (definition), `overlap_le_bayesError`, `bayesError_le_two_overlap` | drop 2, not yet compiled; assumes $p$ and $g$ measurable and $p$ integrable |
+| Lemma 3(a): $H=s_1\mathbb E_p\pi^\star=s_2\mathbb E_g(1-\pi^\star)$ | `overlap`, `respStar` (definitions), `overlap_eq_s₁_mul`, `overlap_eq_s₂_mul` | verified (drop 2) |
+| Lemma 3(b): $\varepsilon_B/2\le H\le\varepsilon_B$ | `bayesError` (definition), `overlap_le_bayesError`, `bayesError_le_two_overlap` | verified (drop 2); assumes $p$ and $g$ measurable and $p$ integrable |
 | Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | verified (drop 1.1) |
 | Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | verified (drop 1); the link from the equations to expected hitting times is not formalized |
+| Lemma 12(e), the overlap matrix of the model on a finite space: row-stochastic, reversible, and its effective resistance is a commute time | `mix`, `piStar`, `expect`, `overlapMat` (definitions), `overlapMat_row_sum`, `overlapMat_reversible`, `commute_time_overlap` | drop 3, not yet compiled |
+| Lemma 12(b): $\mathbb E_{p_j}u_{kl}=\phi_j-a_j/s_j$ | `potentialFn` (definition), `expect_potential`, `expect_potential_unit` | drop 3, not yet compiled |
+| Lemma 12(c): $\sum_js_j\mathrm{Var}_{p_j}(u_{kl})=R_{kl}-s_k^{-1}-s_l^{-1}$ | `sum_variance_general`, `sum_variance_potential` | drop 3, not yet compiled; finite space |
 
 Each declaration's docstring names the paper result it formalizes. The names follow the paper:
 - `resp`: the responsibility $\pi_c$;
