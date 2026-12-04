@@ -20,9 +20,9 @@ Tier 1 covers the deterministic and finite-dimensional results. The probabilisti
 | Lemma 3(b): $\varepsilon_B/2\le H\le\varepsilon_B$ | `bayesError` (definition), `overlap_le_bayesError`, `bayesError_le_two_overlap` | verified (drop 2); assumes $p$ and $g$ measurable and $p$ integrable |
 | Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | verified (drop 1.1) |
 | Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | verified (drop 1); the link from the equations to expected hitting times is not formalized |
-| Lemma 12(e), the overlap matrix of the model on a finite space: row-stochastic, reversible, and its effective resistance is a commute time | `mix`, `piStar`, `expect`, `overlapMat` (definitions), `overlapMat_row_sum`, `overlapMat_reversible`, `commute_time_overlap` | drop 3, not yet compiled |
-| Lemma 12(b): $\mathbb E_{p_j}u_{kl}=\phi_j-a_j/s_j$ | `potentialFn` (definition), `expect_potential`, `expect_potential_unit` | drop 3, not yet compiled |
-| Lemma 12(c): $\sum_js_j\mathrm{Var}_{p_j}(u_{kl})=R_{kl}-s_k^{-1}-s_l^{-1}$ | `sum_variance_general`, `sum_variance_potential` | drop 3, not yet compiled; finite space |
+| Lemma 12(e), the overlap matrix of the model on a finite space: row-stochastic, reversible, and its effective resistance is a commute time | `mix`, `piStar`, `expect`, `overlapMat` (definitions), `overlapMat_row_sum`, `overlapMat_reversible`, `commute_time_overlap` | verified (drop 3) |
+| Lemma 12(b): $\mathbb E_{p_j}u_{kl}=\phi_j-a_j/s_j$ | `potentialFn` (definition), `expect_potential`, `expect_potential_unit` | verified (drop 3) |
+| Lemma 12(c): $\sum_js_j\mathrm{Var}_{p_j}(u_{kl})=R_{kl}-s_k^{-1}-s_l^{-1}$ | `sum_variance_general`, `sum_variance_potential` | verified (drop 3); finite space |
 
 Each declaration's docstring names the paper result it formalizes. The names follow the paper:
 - `resp`: the responsibility $\pi_c$;
@@ -58,7 +58,14 @@ Paste the full output of `lake build`. If it is long, give for each error:
 - the error message;
 - the goal state, if Lean prints one.
 
-Also list every "declaration uses 'sorry'" warning. No drop so far contains an intentional `sorry`. The warning suggesting `module` at the top of each file can be ignored for now.
+Also list every "declaration uses 'sorry'" warning. No drop so far contains an intentional `sorry`.
+
+## Module system
+
+Every file is a Lean module:
+- it starts with `module`;
+- it imports with `public import`;
+- its declarations sit in an `@[expose] public section`, so the other files can see them and unfold their definitions.
 
 ## AI assistance
 

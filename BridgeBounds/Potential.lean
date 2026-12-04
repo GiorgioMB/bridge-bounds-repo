@@ -3,7 +3,9 @@ Copyright (c) 2026 Anonymous. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Anonymous
 -/
-import BridgeBounds.Resistance
+module
+
+public import BridgeBounds.Resistance
 
 /-!
 # The potential of a contrast on a finite space (Lemma 12(b),(c),(e))
@@ -26,6 +28,8 @@ matrix of the model (`commute_time_overlap`). For `φ` with `lap s overlapMat φ
   (`sum_variance_potential`). Since `φ k - φ l = R_kl` and `s j = N_j / N`, this is
   `∑ⱼ N_j Var_{p_j}(u_kl) = N (R_kl - s_k⁻¹ - s_l⁻¹)`.
 -/
+
+@[expose] public section
 
 namespace BridgeBounds
 
@@ -56,7 +60,7 @@ variable {w : Θ → ℝ} {s : ι → ℝ} {P : ι → Θ → ℝ}
 
 /-! ## Pointwise facts -/
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [Fintype Θ] in
 /-- `s_k p_k = m π*_k`, also where `m = 0`. -/
 lemma mul_P_eq_mix_mul_piStar (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ) (k : ι) (θ : Θ) :
     s k * P k θ = mix s P θ * piStar s P k θ := by
@@ -71,13 +75,13 @@ lemma mul_P_eq_mix_mul_piStar (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ
   · have hm' : mix s P θ ≠ 0 := hm
     field_simp
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [Fintype Θ] in
 lemma sum_piStar {θ : Θ} (hm : mix s P θ ≠ 0) : ∑ l, piStar s P l θ = 1 := by
   unfold piStar
   rw [← Finset.sum_div]
   exact div_self hm
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [Fintype Θ] in
 lemma P_mul_sum_piStar (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ) (j : ι) (θ : Θ) :
     P j θ * ∑ l, piStar s P l θ = P j θ := by
   by_cases hm : mix s P θ = 0
@@ -298,3 +302,5 @@ theorem sum_variance_potential (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k �
 end
 
 end BridgeBounds
+
+end

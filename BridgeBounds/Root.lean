@@ -3,7 +3,9 @@ Copyright (c) 2026 Anonymous. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Anonymous
 -/
-import BridgeBounds.SignReduction
+module
+
+public import BridgeBounds.SignReduction
 
 /-!
 # The estimate is the unique root of `W` (Lemma 1(c))
@@ -19,6 +21,8 @@ and `g > 0` adds `-1` to `W` for every `c`.
 The proof squeezes `π_c` between `0` and a multiple of `e^c` as `c → -∞`, and `1 - π_c` between
 `0` and a multiple of `e^{-c}` as `c → +∞`, then applies the intermediate value theorem.
 -/
+
+@[expose] public section
 
 open Filter Topology
 
@@ -192,3 +196,5 @@ end Root
 end
 
 end BridgeBounds
+
+end

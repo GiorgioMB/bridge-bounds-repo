@@ -3,7 +3,9 @@ Copyright (c) 2026 Anonymous. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Anonymous
 -/
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Pointwise inequalities behind Lemma 3(b) and Corollary 15(c)
@@ -16,6 +18,8 @@ Integrating `harmonic_le_min` and `min_le_two_harmonic` gives `ε_B / 2 ≤ H �
 `div_mix_le_div_pair` is the pointwise form of `H_ij ≤ (s_i + s_j) H⁽²⁾_ij`, and
 `two_harmonic_le_sqrt` the pointwise form of `I⁽²⁾_ij ≤ BC_ij` (Corollary 15(c)).
 -/
+
+@[expose] public section
 
 namespace BridgeBounds
 
@@ -69,3 +73,5 @@ lemma div_mix_le_div_pair {pq m mij : ℝ} (hpq : 0 ≤ pq) (hmij : 0 < mij) (hm
   div_le_div_of_nonneg_left hpq hmij hm
 
 end BridgeBounds
+
+end

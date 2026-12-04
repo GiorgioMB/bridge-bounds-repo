@@ -1,6 +1,8 @@
-import BridgeBounds.SignReduction
-import BridgeBounds.Root
-import BridgeBounds.OverlapPointwise
-import BridgeBounds.Overlap
-import BridgeBounds.Resistance
-import BridgeBounds.Potential
+module
+
+public import BridgeBounds.SignReduction
+public import BridgeBounds.Root
+public import BridgeBounds.OverlapPointwise
+public import BridgeBounds.Overlap
+public import BridgeBounds.Resistance
+public import BridgeBounds.Potential

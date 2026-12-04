@@ -3,7 +3,9 @@ Copyright (c) 2026 Anonymous. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Anonymous
 -/
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Commute times and effective resistance (Lemma 12(e))
@@ -20,6 +22,8 @@ expected hitting times of `l`; that identification (first-step analysis) is not 
   effective resistance `R_kl = φ k - φ l` is the commute time.
 * `return_time`: `1 + ∑ᵢ O k i * h_k(i) = 1 / s k` (Kac's formula).
 -/
+
+@[expose] public section
 
 namespace BridgeBounds
 
@@ -128,3 +132,5 @@ theorem resistance_well_defined
 end
 
 end BridgeBounds
+
+end

@@ -3,7 +3,9 @@ Copyright (c) 2026 Anonymous. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Anonymous
 -/
-import BridgeBounds.OverlapPointwise
+module
+
+public import BridgeBounds.OverlapPointwise
 
 /-!
 # The overlap and the Bayes error (Lemma 3(a),(b))
@@ -18,6 +20,8 @@ With `x = s₁ p` and `y = s₂ g`:
 Lemma 3(a) is `overlap_eq_s₁_mul` and `overlap_eq_s₂_mul`; Lemma 3(b) is
 `overlap_le_bayesError` and `bayesError_le_two_overlap`.
 -/
+
+@[expose] public section
 
 open MeasureTheory
 
@@ -120,3 +124,5 @@ theorem bayesError_le_two_overlap (hs₁ : 0 ≤ s₁) (hs₂ : 0 ≤ s₂) (hp0
 end
 
 end BridgeBounds
+
+end

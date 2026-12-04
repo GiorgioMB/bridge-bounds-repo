@@ -3,7 +3,9 @@ Copyright (c) 2026 Anonymous. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Anonymous
 -/
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Sign reduction
@@ -20,6 +22,8 @@ every realization of the draws, hence for every joint law of the draws.
 For a non-increasing continuous `W`, `estimate W ≤ c ↔ W c ≤ 0` (`estimate_le_iff`); this is
 the first claim of Theorem 5(a) with `c = c* + t`.
 -/
+
+@[expose] public section
 
 open Filter Topology
 
@@ -317,3 +321,5 @@ end Theorem5a
 end
 
 end BridgeBounds
+
+end
