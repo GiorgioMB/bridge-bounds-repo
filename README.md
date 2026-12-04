@@ -1,13 +1,60 @@
-# BridgeBounds
+# bridge-bounds-lean
 
-## GitHub configuration
+A Lean 4 + Mathlib formalization of results from the anonymous COLT 2027 submission "Finite-Sample Bounds for Estimating Normalizing Constants by Classification" (paper version 2026-11-29).
 
-To set up your new GitHub repository, follow these steps:
+**Keep this repository private while the paper is under double-blind review.**
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+## Scope (Tier 1)
 
-After following the steps above, you can remove this section from the README file.
+Tier 1 covers the deterministic and finite-dimensional results. The probabilistic statements are not formalized yet: the Bernstein bounds, the Berry–Esseen bounds, the minimax lower bound and the Markov chain results.
+
+## Status
+
+| Paper result | Lean declaration (namespace `BridgeBounds`) | Status |
+|---|---|---|
+| Lemma 1(b): $W$ is non-increasing and continuous, and strictly decreasing once a draw lies in $A$ | `W_antitone`, `W_continuous`, `W_strictAnti` | written, not yet compiled |
+| Lemma 1(c): $\hat c=\sup\{c:W(c)>0\}$ | `estimate` (definition) | the root property comes in the next drop |
+| Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | written, not yet compiled |
+| Lemma 3(b), pointwise | `harmonic_le_min`, `min_le_two_harmonic` | written; the integration step comes in the next drop |
+| Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | written, not yet compiled |
+| Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | written; the link from the equations to expected hitting times is not formalized |
+
+Each declaration's docstring names the paper result it formalizes. The names follow the paper:
+- `resp`: the responsibility $\pi_c$;
+- `W`: the estimating function;
+- `estimate`: $\hat c$;
+- `lap`: the overlap Laplacian $\mathrm{diag}(s)(\mathrm{Id}-\mathcal O)$;
+- `unitCurrent`: $e_k-e_l$.
+
+## Setup
+
+```
+# 1. Lean, if not installed
+curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
+
+# 2. A Mathlib project whose toolchain matches Mathlib
+lake +leanprover-community/mathlib4:lean-toolchain new BridgeBounds math
+cd BridgeBounds
+lake exe cache get
+
+# 3. Copy BridgeBounds.lean, BridgeBounds/*.lean and README.md from this drop into the project,
+#    overwriting BridgeBounds.lean, and delete BridgeBounds/Basic.lean.
+
+# 4. Build
+lake build
+```
+
+Commit `lake-manifest.json`, because it pins the Mathlib commit the proofs were checked against.
+
+## Reporting back
+
+Paste the full output of `lake build`. If it is long, give for each error:
+- the file, line and column;
+- the error message;
+- the goal state, if Lean prints one.
+
+Also list every "declaration uses 'sorry'" warning. This drop contains no intentional `sorry`.
+
+## AI assistance
+
+The Lean code in this repository was drafted with Claude (Anthropic), an AI assistant, and checked by compiling it with Lean and Mathlib. The author reviewed it and is responsible for its content. Commits containing code drafted with Claude carry the trailer `Co-authored-by: Claude <noreply@anthropic.com>`.
