@@ -56,7 +56,8 @@ def rpathFn (s : Fin (n + 1) → ℝ) (O : Fin (n + 1) → Fin (n + 1) → ℝ) 
 
 /-- `Ω = ∑_{b > a + 1} H_ab {R_path(b) - R_path(a)}²`. -/
 def pathOmega (s : Fin (n + 1) → ℝ) (O : Fin (n + 1) → Fin (n + 1) → ℝ) : ℝ :=
-  ∑ a, ∑ b, if (a : ℕ) + 1 < b then s a * O a b * (rpathFn s O b - rpathFn s O a) ^ 2 else 0
+  ∑ a : Fin (n + 1), ∑ b : Fin (n + 1),
+    if (a : ℕ) + 1 < (b : ℕ) then s a * O a b * (rpathFn s O b - rpathFn s O a) ^ 2 else 0
 
 lemma rpathFn_zero : rpathFn s O 0 = 0 := by
   simp [rpathFn]
@@ -73,7 +74,8 @@ lemma rpathFn_succ (i : Fin n) :
 
 /-- The sum over ordered pairs `(a, a + 1)` is the sum over the path edges. -/
 lemma sum_adjacent (G : Fin (n + 1) → Fin (n + 1) → ℝ) :
-    ∑ a, ∑ b, (if (b : ℕ) = a + 1 then G a b else 0) = ∑ i : Fin n, G i.castSucc i.succ := by
+    ∑ a : Fin (n + 1), ∑ b : Fin (n + 1), (if (b : ℕ) = (a : ℕ) + 1 then G a b else 0) =
+      ∑ i : Fin n, G i.castSucc i.succ := by
   rw [Fin.sum_univ_castSucc]
   have hlast : ∑ b : Fin (n + 1),
       (if (b : ℕ) = (Fin.last n : ℕ) + 1 then G (Fin.last n) b else 0) = 0 := by
@@ -117,9 +119,9 @@ theorem energy_rpathFn (hrev : ∀ i j, s i * O i j = s j * O j i)
     ring
   -- every ordered pair is non-adjacent in one of two orders, adjacent in one of two orders,
   -- or diagonal, where `F` vanishes
-  have hdecomp : ∀ a b, F a b = (if (a : ℕ) + 1 < b then F a b else 0) +
-      (if (b : ℕ) + 1 < a then F a b else 0) + (if (b : ℕ) = a + 1 then F a b else 0) +
-      (if (a : ℕ) = b + 1 then F a b else 0) := by
+  have hdecomp : ∀ a b : Fin (n + 1), F a b = (if (a : ℕ) + 1 < (b : ℕ) then F a b else 0) +
+      (if (b : ℕ) + 1 < (a : ℕ) then F a b else 0) + (if (b : ℕ) = (a : ℕ) + 1 then F a b else 0) +
+      (if (a : ℕ) = (b : ℕ) + 1 then F a b else 0) := by
     intro a b
     by_cases hab : (a : ℕ) = b
     · have hab' : a = b := Fin.ext hab
@@ -129,29 +131,29 @@ theorem energy_rpathFn (hrev : ∀ i j, s i * O i j = s j * O j i)
       simp
     · split_ifs <;> first | omega | ring
   have hsplit : ∑ a, ∑ b, F a b =
-      (∑ a, ∑ b, if (a : ℕ) + 1 < b then F a b else 0) +
-      (∑ a, ∑ b, if (b : ℕ) + 1 < a then F a b else 0) +
-      (∑ a, ∑ b, if (b : ℕ) = a + 1 then F a b else 0) +
-      (∑ a, ∑ b, if (a : ℕ) = b + 1 then F a b else 0) := by
+      (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (a : ℕ) + 1 < (b : ℕ) then F a b else 0) +
+      (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (b : ℕ) + 1 < (a : ℕ) then F a b else 0) +
+      (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (b : ℕ) = (a : ℕ) + 1 then F a b else 0) +
+      (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (a : ℕ) = (b : ℕ) + 1 then F a b else 0) := by
     simp only [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
     exact hdecomp a b
-  have hS1 : (∑ a, ∑ b, if (a : ℕ) + 1 < b then F a b else 0) = pathOmega s O := by
+  have hS1 : (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (a : ℕ) + 1 < (b : ℕ) then F a b else 0) = pathOmega s O := by
     unfold pathOmega
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
     split_ifs
     · simp only [hF, hψ]
       ring
     · rfl
-  have hS2 : (∑ a, ∑ b, if (b : ℕ) + 1 < a then F a b else 0) =
-      ∑ a, ∑ b, if (a : ℕ) + 1 < b then F a b else 0 := by
+  have hS2 : (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (b : ℕ) + 1 < (a : ℕ) then F a b else 0) =
+      ∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (a : ℕ) + 1 < (b : ℕ) then F a b else 0 := by
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
     rw [hFsymm]
-  have hS3 : (∑ a, ∑ b, if (b : ℕ) = a + 1 then F a b else 0) =
+  have hS3 : (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (b : ℕ) = (a : ℕ) + 1 then F a b else 0) =
       ∑ i : Fin n, F i.castSucc i.succ :=
     sum_adjacent F
-  have hS4 : (∑ a, ∑ b, if (a : ℕ) = b + 1 then F a b else 0) =
+  have hS4 : (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (a : ℕ) = (b : ℕ) + 1 then F a b else 0) =
       ∑ i : Fin n, F i.castSucc i.succ := by
     rw [Finset.sum_comm, ← sum_adjacent F]
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_

@@ -111,7 +111,7 @@ theorem green (hrow : ∀ j, ∑ i, O j i = 1) (hrev : ∀ i j, s i * O i j = s 
 def pairEnergy (s : ι → ℝ) (O : ι → ι → ℝ) (φ : ι → ℝ) (p : ι × ι) : ℝ :=
   s p.1 * O p.1 p.2 * (φ p.1 - φ p.2) ^ 2
 
-omit [DecidableEq ι] in
+omit [Fintype ι] [DecidableEq ι] in
 lemma pairEnergy_nonneg (hC : ∀ a b, 0 ≤ s a * O a b) (φ : ι → ℝ) (p : ι × ι) :
     0 ≤ pairEnergy s O φ p :=
   mul_nonneg (hC p.1 p.2) (sq_nonneg _)
@@ -138,11 +138,9 @@ omit [DecidableEq ι] in
 /-- Cauchy–Schwarz for the energy form: `ℰ(ψ, φ)² ≤ ℰ(ψ, ψ) ℰ(φ, φ)`. -/
 theorem energy_cauchy_schwarz (hC : ∀ a b, 0 ≤ s a * O a b) (ψ φ : ι → ℝ) :
     energy s O ψ φ ^ 2 ≤ energy s O ψ ψ * energy s O φ φ := by
-  have key : (∑ p : ι × ι, s p.1 * O p.1 p.2 * (ψ p.1 - ψ p.2) * (φ p.1 - φ p.2)) ^ 2 ≤
-      (∑ p : ι × ι, s p.1 * O p.1 p.2 * (ψ p.1 - ψ p.2) ^ 2) *
-        ∑ p : ι × ι, s p.1 * O p.1 p.2 * (φ p.1 - φ p.2) ^ 2 :=
-    weighted_cauchy_schwarz Finset.univ (fun p => s p.1 * O p.1 p.2) (fun p => ψ p.1 - ψ p.2)
-      (fun p => φ p.1 - φ p.2) fun p _ => hC p.1 p.2
+  have key := weighted_cauchy_schwarz (Finset.univ : Finset (ι × ι))
+    (fun p => s p.1 * O p.1 p.2) (fun p => ψ p.1 - ψ p.2) (fun p => φ p.1 - φ p.2)
+    fun p _ => hC p.1 p.2
   simp only [Fintype.sum_prod_type] at key
   have e : ∀ χ : ι → ℝ, energy s O χ χ = 1 / 2 * ∑ a, ∑ b, s a * O a b * (χ a - χ b) ^ 2 := by
     intro χ
@@ -215,7 +213,7 @@ theorem series_bound (hrow : ∀ j, ∑ i, O j i = 1) (hrev : ∀ i j, s i * O i
     have hc : s (j i) * O (j i) (j (i + 1)) ≠ 0 := (hpos i (Finset.mem_range.mp hi)).ne'
     have hs' : s (j i) ≠ 0 := left_ne_zero_of_mul hc
     have hO' : O (j i) (j (i + 1)) ≠ 0 := right_ne_zero_of_mul hc
-    field_simp <;> ring
+    field_simp
   have e2 : ∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) *
       (1 / (s (j i) * O (j i) (j (i + 1)))) ^ 2 =
       ∑ i ∈ Finset.range r, 1 / (s (j i) * O (j i) (j (i + 1))) := by
@@ -223,7 +221,7 @@ theorem series_bound (hrow : ∀ j, ∑ i, O j i = 1) (hrev : ∀ i j, s i * O i
     have hc : s (j i) * O (j i) (j (i + 1)) ≠ 0 := (hpos i (Finset.mem_range.mp hi)).ne'
     have hs' : s (j i) ≠ 0 := left_ne_zero_of_mul hc
     have hO' : O (j i) (j (i + 1)) ≠ 0 := right_ne_zero_of_mul hc
-    field_simp <;> ring
+    field_simp
   rw [e1, e2, htel] at hCS
   -- the path edges are distinct, so their energy is at most the total energy
   have hpath : ∑ i ∈ Finset.range r,
@@ -232,12 +230,12 @@ theorem series_bound (hrow : ∀ j, ∑ i, O j i = 1) (hrev : ∀ i j, s i * O i
         (j a, j (a + 1)) = (j b, j (b + 1)) → a = b := by
       intro a ha b hb hab
       rw [Finset.mem_range] at ha hb
-      exact hinj a ha.le b hb.le (Prod.mk.inj_iff.mp hab).1
+      exact hinj a ha.le b hb.le (Prod.mk.inj hab).1
     have hinj₂ : ∀ a ∈ Finset.range r, ∀ b ∈ Finset.range r,
         (j (a + 1), j a) = (j (b + 1), j b) → a = b := by
       intro a ha b hb hab
       rw [Finset.mem_range] at ha hb
-      exact hinj a ha.le b hb.le (Prod.mk.inj_iff.mp hab).2
+      exact hinj a ha.le b hb.le (Prod.mk.inj hab).2
     have hdisj : Disjoint ((Finset.range r).image fun i => (j i, j (i + 1)))
         ((Finset.range r).image fun i => (j (i + 1), j i)) := by
       rw [Finset.disjoint_left]
@@ -245,8 +243,8 @@ theorem series_bound (hrow : ∀ j, ∑ i, O j i = 1) (hrev : ∀ i j, s i * O i
       obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hp₁
       obtain ⟨b, hb, hba⟩ := Finset.mem_image.mp hp₂
       rw [Finset.mem_range] at ha hb
-      have h1 : b + 1 = a := hinj (b + 1) (by omega) a (by omega) (Prod.mk.inj_iff.mp hba).1
-      have h2 : b = a + 1 := hinj b (by omega) (a + 1) (by omega) (Prod.mk.inj_iff.mp hba).2
+      have h1 : b + 1 = a := hinj (b + 1) (by omega) a (by omega) (Prod.mk.inj hba).1
+      have h2 : b = a + 1 := hinj b (by omega) (a + 1) (by omega) (Prod.mk.inj hba).2
       omega
     have hsum₁ : ∑ p ∈ (Finset.range r).image (fun i => (j i, j (i + 1))), pairEnergy s O φ p =
         ∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) * (φ (j i) - φ (j (i + 1))) ^ 2 :=

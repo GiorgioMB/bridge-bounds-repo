@@ -129,6 +129,7 @@ theorem bayesError_le_two_overlap (hs₁ : 0 ≤ s₁) (hs₂ : 0 ≤ s₂) (hp0
 
 /-! ## Lemma 3(d) -/
 
+omit [MeasurableSpace Θ] in
 /-- The pointwise identity behind Lemma 3(d), using `s₁ + s₂ = 1`:
 `s₁ s₂ (p - g)² / m = s₂ p + s₁ g - (s₁ p)(s₂ g) / (s₁ s₂ m)`. -/
 lemma beta_integrand_identity (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (hs : s₁ + s₂ = 1)
@@ -148,7 +149,8 @@ lemma beta_integrand_identity (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (hs : s₁ +
     have hm : s₁ * p θ + (1 - s₁) * g θ ≠ 0 := h.ne'
     have h1 : s₁ ≠ 0 := hs₁.ne'
     have h2 : 1 - s₁ ≠ 0 := hs₂.ne'
-    field_simp <;> ring
+    field_simp
+    ring
 
 /-- Lemma 3(d): `β = s₁ s₂ ∫ (p - g)² / m dν`. -/
 theorem betaOverlap_eq_integral (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (hs : s₁ + s₂ = 1)

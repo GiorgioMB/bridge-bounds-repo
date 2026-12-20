@@ -167,7 +167,8 @@ theorem sum_variance_eq_beta_mul (hw : ∀ θ, 0 ≤ w θ) (hs : ∀ k, 0 < s k)
   have hsk : s k ≠ 0 := (hs k).ne'
   have hsl : s l ≠ 0 := (hs l).ne'
   unfold betaContrast
-  field_simp <;> ring
+  field_simp
+  ring
 
 end Model
 
@@ -185,7 +186,7 @@ theorem overlap_two (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ) :
   unfold piStar
   rcases eq_or_ne (mix s P θ) 0 with h | h
   · rw [h]; simp
-  · field_simp <;> ring
+  · field_simp
 
 /-- Lemma 12(d): for `K = 2`, `R_12 = 1 / H_12`. -/
 theorem resistance_two (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ)
@@ -216,7 +217,8 @@ theorem betaContrast_two (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ)
   have hH' : s 0 * overlapMat w s P 0 1 ≠ 0 := hH.ne'
   have hO : overlapMat w s P 0 1 ≠ 0 := right_ne_zero_of_mul hH'
   rw [hs1']
-  field_simp <;> ring
+  field_simp
+  ring
 
 /-- Lemma 12(d): for `K = 2`, `σ_12² = β_12 R_12 / N = β / (N H) = σ_N²` and
 `n_ov,12 = N β_12 / R_12 = N H β = n_ov`, with `H = s₁ 𝒪_12` and `β = 1 - H / (s₁ s₂)`. -/
@@ -236,8 +238,8 @@ theorem sigma_neff_two (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ)
   have h1 : s 1 ≠ 0 := (hs 1).ne'
   rw [hβ, hR]
   constructor
-  · field_simp <;> ring
-  · field_simp <;> ring
+  · field_simp
+  · field_simp
 
 end Two
 
