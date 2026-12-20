@@ -10,7 +10,8 @@ public import BridgeBounds.Contrast
 /-!
 # Edge overlaps and two-sample overlaps (Corollary 15(c))
 
-The finite-space model of `Potential`, with `w ≥ 0`. For `i ≠ j`:
+The finite-space model of `Potential`, with `w ≥ 0`; integrals are the weighted sums
+`∑ θ, w θ * (⋯)` of that model. For `i ≠ j`:
 
 * `pairMix s P i j = m_ij = s_i p_i + s_j p_j`;
 * `twoSampleOverlap w s P i j = H⁽²⁾_ij`, the overlap of Definition 2 for `p_i` and `p_j` alone,

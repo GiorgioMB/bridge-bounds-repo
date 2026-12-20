@@ -10,13 +10,14 @@ public import BridgeBounds.SignReduction
 /-!
 # The estimate is the unique root of `W` (Lemma 1(c))
 
-If both samples meet `A = {f > 0, g > 0}`, then `W` has a unique root `r` and `ĉ = r`
-(`exists_root_of_meet`, `root_unique`).
+If every posterior draw has `f > 0`, every proposal draw has `g > 0`, and both samples meet
+`A = {f > 0, g > 0}`, then `W` has a unique root `r` and `ĉ = r` (`exists_root_of_meet`,
+`root_unique`). These are the hypotheses of the paper's Lemma 1(c).
 
-The statement is pathwise. It assumes that every posterior draw has `f > 0` and every proposal
-draw has `g > 0`, which holds almost surely when the draws come from `p` and from `g`. Without
-these assumptions the conclusion can fail for some realizations: a posterior draw with `f = 0`
-and `g > 0` adds `-1` to `W` for every `c`.
+The statement is pathwise. The first two hypotheses hold almost surely when the draws come from
+`p` and from `g`. Without them the conclusion can fail for some realizations: a posterior draw
+with `f = 0` and `g > 0` adds `-1` to `W` for every `c`. The second claim of Lemma 1(c), that
+`Ẑ` is the unique positive solution of eq. (1), is not formalized.
 
 The proof squeezes `π_c` between `0` and a multiple of `e^c` as `c → -∞`, and `1 - π_c` between
 `0` and a multiple of `e^{-c}` as `c → +∞`, then applies the intermediate value theorem.

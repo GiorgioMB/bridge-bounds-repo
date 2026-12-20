@@ -13,14 +13,16 @@ public import Mathlib
 Lemma 1(b),(c) and Theorem 5(a) of the paper, in pathwise form: every statement holds for
 every realization of the draws, hence for every joint law of the draws.
 
-* `resp` is the responsibility `π_c(θ) = s₂ e^c g(θ) / (s₁ f(θ) + s₂ e^c g(θ))` (eq. (2)),
+* `resp` is the responsibility `π_c(θ) = s₂ e^c g(θ) / (s₁ f(θ) + s₂ e^c g(θ))` (Section 2),
   written in terms of the values `a = f θ ≥ 0` and `b = g θ ≥ 0`.
-* `W` is the estimating function `W(c) = ∑ᵢ (1 - π_c(θ̃ᵢ)) - ∑ⱼ π_c(θ*ⱼ)` (eq. (3)), over the
+* `W` is the estimating function `W(c) = ∑ᵢ (1 - π_c(θ̃ᵢ)) - ∑ⱼ π_c(θ*ⱼ)` (eq. (2)), over the
   proposal draws `prop` and the posterior draws `post`.
 * `estimate W = sup {c : W c > 0} ∈ [-∞, ∞]` is `ĉ` of Lemma 1(c).
 
 For a non-increasing continuous `W`, `estimate W ≤ c ↔ W c ≤ 0` (`estimate_le_iff`); this is
 the first claim of Theorem 5(a) with `c = c* + t`.
+
+Not formalized: the formula `W'(c) = -∑ π_c (1 - π_c)` in Lemma 1(b).
 -/
 
 @[expose] public section
@@ -35,7 +37,7 @@ noncomputable section
 
 section Resp
 
-/-- The responsibility `π_c` at a point where `f = a` and `g = b` (eq. (2)). -/
+/-- The responsibility `π_c` at a point where `f = a` and `g = b` (Section 2). -/
 def resp (s₁ s₂ a b c : ℝ) : ℝ := s₂ * Real.exp c * b / (s₁ * a + s₂ * Real.exp c * b)
 
 variable {s₁ s₂ a b : ℝ}
@@ -137,7 +139,7 @@ section EstimatingFunction
 
 variable {Θ : Type*}
 
-/-- The estimating function (eq. (3)): `W(c) = ∑ᵢ (1 - π_c(θ̃ᵢ)) - ∑ⱼ π_c(θ*ⱼ)`. -/
+/-- The estimating function (eq. (2)): `W(c) = ∑ᵢ (1 - π_c(θ̃ᵢ)) - ∑ⱼ π_c(θ*ⱼ)`. -/
 def W (s₁ s₂ : ℝ) (f g : Θ → ℝ) {N₁ N₂ : ℕ} (post : Fin N₁ → Θ) (prop : Fin N₂ → Θ)
     (c : ℝ) : ℝ :=
   (∑ i, (1 - resp s₁ s₂ (f (prop i)) (g (prop i)) c)) - ∑ j, resp s₁ s₂ (f (post j)) (g (post j)) c

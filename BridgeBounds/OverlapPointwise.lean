@@ -13,7 +13,8 @@ public import Mathlib
 With `x = s₁ p(θ)` and `y = s₂ g(θ)`, the integrand of the overlap is
 `s₁ s₂ p g / m = x y / (x + y)` and the integrand of the Bayes error is `min x y`.
 Integrating `harmonic_le_min` and `min_le_two_harmonic` gives `ε_B / 2 ≤ H ≤ ε_B`
-(Lemma 3(b)); the integration step is not in this file yet.
+(Lemma 3(b)); the integration step is in `Overlap` (`overlap_le_bayesError`,
+`bayesError_le_two_overlap`).
 
 `div_mix_le_div_pair` is the pointwise form of `H_ij ≤ (s_i + s_j) H⁽²⁾_ij`, and
 `two_harmonic_le_sqrt` the pointwise form of `I⁽²⁾_ij ≤ BC_ij` (Corollary 15(c)).
