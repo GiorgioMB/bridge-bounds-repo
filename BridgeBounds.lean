@@ -9,3 +9,5 @@ public import BridgeBounds.Potential
 public import BridgeBounds.Energy
 public import BridgeBounds.Contrast
 public import BridgeBounds.Path
+public import BridgeBounds.ChiSquare
+public import BridgeBounds.EdgeOverlap
