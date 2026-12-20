@@ -1,73 +1,85 @@
-# bridge-bounds-lean
+# BridgeBounds
 
-A Lean 4 + Mathlib formalization of results from the anonymous COLT 2027 submission "Finite-Sample Bounds for Estimating Normalizing Constants by Classification" (paper version 2026-11-29).
+A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensional results of the paper *Finite-Sample Bounds for Estimating Normalizing Constants by Classification*, an anonymous submission to COLT 2027.
 
 **Keep this repository private while the paper is under double-blind review.**
 
-## Scope (Tier 1)
+## Paper version
 
-Tier 1 covers the deterministic and finite-dimensional results. The probabilistic statements are not formalized yet: the Bernstein bounds, the Berry–Esseen bounds, the minimax lower bound and the Markov chain results.
+The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `a5cf4b5b99bd0740ce6fbf8646c60b90ee75f4c2ecb37157fb645393bd626fc8`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
 
-## Status
+## Building
 
-| Paper result | Lean declaration (namespace `BridgeBounds`) | Status |
-|---|---|---|
-| Lemma 1(b): $W$ is non-increasing and continuous, and strictly decreasing once a draw lies in $A$ | `W_antitone`, `W_continuous`, `W_strictAnti` | verified (drop 1.1) |
-| Lemma 1(c): $\hat c=\sup\{c:W(c)>0\}$ is the unique root of $W$ when both samples meet $A$ | `estimate` (definition), `exists_root_of_meet`, `root_unique` | verified (drop 2); stated for every realization, so it assumes $f>0$ at the posterior draws and $g>0$ at the proposal draws, which holds almost surely |
-| Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | verified (drop 1.1) |
-| Lemma 3(b), pointwise | `harmonic_le_min`, `min_le_two_harmonic` | verified (drop 1) |
-| Lemma 3(a): $H=s_1\mathbb E_p\pi^\star=s_2\mathbb E_g(1-\pi^\star)$ | `overlap`, `respStar` (definitions), `overlap_eq_s₁_mul`, `overlap_eq_s₂_mul` | verified (drop 2) |
-| Lemma 3(b): $\varepsilon_B/2\le H\le\varepsilon_B$ | `bayesError` (definition), `overlap_le_bayesError`, `bayesError_le_two_overlap` | verified (drop 2); assumes $p$ and $g$ measurable and $p$ integrable |
-| Lemma 3(c): $I\ge\{1+s_1\chi^2(p\|g)\}^{-1}$ and $I\ge\{1+s_2\chi^2(g\|p)\}^{-1}$ | `chiSq`, `overlapI` (definitions), `chiSq_eq`, `overlapI_eq`, `overlapI_ge_chiSq`, `overlapI_ge_chiSq_swap` | drop 6, not yet verified; assumes $\chi^2<\infty$ in the form $p=0$ where $g=0$ and $p^2/g$ integrable, plus the assumptions of Lemma 3(d); proved by integrating $p(tg-m)^2\ge0$ rather than by Jensen's inequality |
-| Lemma 3(d): $\beta=s_1s_2\int(p-g)^2/m\,d\nu$, and $\beta=0$ if and only if $p=g$ almost everywhere | `betaOverlap` (definition), `beta_integrand_identity`, `betaOverlap_eq_integral`, `betaOverlap_eq_zero_iff` | verified (drop 5.1); assumes $p,g$ measurable and integrable with $\int p=\int g=1$, and $s_1+s_2=1$ |
-| Corollary 15(c), pointwise | `div_mix_le_div_pair`, `two_harmonic_le_sqrt` | verified (drop 1.1) |
-| Corollary 15(c), edge bounds: $(s_i+s_j)H^{(2)}_{ij}/(1+\iota_{ij})\le H_{ij}\le(s_i+s_j)H^{(2)}_{ij}$ | `pairMix`, `twoSampleOverlap`, `intrusion` (definitions), `edgeOverlap_eq`, `twoSampleOverlap_eq`, `edgeOverlap_le`, `edgeOverlap_ge` | verified (drop 6); finite space |
-| Lemma 12(e), at the level of the hitting-time equations | `commute_time`, `return_time`, `resistance_well_defined` | verified (drop 1); the link from the equations to expected hitting times is not formalized |
-| Lemma 12(e), the overlap matrix of the model on a finite space: row-stochastic, reversible, and its effective resistance is a commute time | `mix`, `piStar`, `expect`, `overlapMat` (definitions), `overlapMat_row_sum`, `overlapMat_reversible`, `commute_time_overlap` | verified (drop 3) |
-| Lemma 12(a): $\phi_l\le\phi_j\le\phi_k$, and $u_{kl}\in[\phi_l,\phi_k]$ where the mixture is positive | `potential_le_source`, `sink_le_potential` (network), `potential_bounds` (model) | verified (drop 5.1) |
-| Lemma 12(b): $\mathbb E_{p_j}u_{kl}=\phi_j-a_j/s_j$ | `potentialFn` (definition), `expect_potential`, `expect_potential_unit` | verified (drop 3) |
-| Lemma 12(c): $\sum_js_j\mathrm{Var}_{p_j}(u_{kl})=R_{kl}-s_k^{-1}-s_l^{-1}$ | `sum_variance_general`, `sum_variance_potential` | verified (drop 3); finite space |
-| Lemma 12(c), remaining claims: $\mathbb E_{p_k}u_{kl}-\mathbb E_{p_l}u_{kl}=\beta_{kl}R_{kl}$, $\sum_js_j\mathrm{Var}_{p_j}(u_{kl})=\beta_{kl}R_{kl}$, $R_{kl}\ge s_k^{-1}+s_l^{-1}$, $\beta_{kl}\in[0,1)$ | `betaContrast` (definition, Definition 11), `expect_diff_potential`, `sum_variance_eq_beta_mul`, `resistance_ge_inv_add_inv`, `betaContrast_nonneg`, `betaContrast_lt_one` | verified (drop 5.1) |
-| Lemma 12(d): for $K=2$, $R_{12}=1/H$, $\beta_{12}=\beta$, $\sigma_{12}=\sigma_N$, $n_{\mathrm{ov},12}=n_{\mathrm{ov}}$ | `overlap_two`, `resistance_two`, `betaContrast_two`, `sigma_neff_two` | verified (drop 5.1) |
-| Corollary 15(b), upper bound: $R_{kl}\le\sum_iH_{j_{i-1}j_i}^{-1}$ for every path without repeated vertices | `series_bound` | verified (drop 5.1) |
-| Corollary 15(b), lower bound: Dirichlet's principle $R_{kl}\ge(\psi_k-\psi_l)^2/\mathcal E(\psi,\psi)$ | `energy` (definition), `green`, `resistance_eq_energy`, `dirichlet`, `resistance_ge_of_test` | verified (drop 5.1) |
-| Corollary 15(b), lower bound for the path $1,\dots,K$: $R_{1K}\ge R_{\mathrm{path}}^2/(R_{\mathrm{path}}+\Omega)$ | `pathEdge`, `rpathFn`, `pathOmega` (definitions), `energy_rpathFn`, `path_lower_bound` | verified (drop 5.2); vertices `Fin (n + 1)` in path order |
+| Component | Version |
+|---|---|
+| Lean | `leanprover/lean4:v4.37.0-rc2` (file `lean-toolchain`) |
+| Mathlib | tag `v4.37.0-rc2`, commit `0c200c9b54fe785fbaeea52be8f47c60245788bc` (file `lake-manifest.json`) |
 
-Each declaration's docstring names the paper result it formalizes. The names follow the paper:
-- `resp`: the responsibility $\pi_c$;
-- `W`: the estimating function;
-- `estimate`: $\hat c$;
-- `lap`: the overlap Laplacian $\mathrm{diag}(s)(\mathrm{Id}-\mathcal O)$;
-- `unitCurrent`: $e_k-e_l$.
-
-## Setup
+With [elan](https://github.com/leanprover/elan) installed:
 
 ```
-# 1. Lean, if not installed
-curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
-
-# 2. A Mathlib project whose toolchain matches Mathlib
-lake +leanprover-community/mathlib4:lean-toolchain new BridgeBounds math
-cd BridgeBounds
 lake exe cache get
-
-# 3. Copy BridgeBounds.lean, BridgeBounds/*.lean and README.md from this drop into the project,
-#    overwriting BridgeBounds.lean, and delete BridgeBounds/Basic.lean.
-
-# 4. Build
 lake build
 ```
 
-Commit `lake-manifest.json`, because it pins the Mathlib commit the proofs were checked against.
+`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. The repository contains no `sorry` and no `axiom`.
 
-## Reporting back
+## Formalized results
 
-Paste the full output of `lake build`. If it is long, give for each error:
-- the file, line and column;
-- the error message;
-- the goal state, if Lean prints one.
+Status "compiled" means that `lake build` checks the declaration against the pinned Mathlib; "not yet compiled" means that it has not been built yet. Every declaration is in the namespace `BridgeBounds`.
 
-Also list every "declaration uses 'sorry'" warning. No drop so far contains an intentional `sorry`.
+| Paper result | Lean declarations | File | Status | Differences from the paper statement |
+|---|---|---|---|---|
+| Lemma 1(b): $W$ is continuous and non-increasing, and strictly decreasing once a draw lies in $A$ | `W_continuous`, `W_antitone`, `W_strictAnti` | `SignReduction` | compiled | The formula $W'(c)=-\sum\pi_c(1-\pi_c)$ is not formalized. |
+| Lemma 1(c): if $f>0$ at every posterior draw, $g>0$ at every proposal draw and both samples meet $A$, then $\hat c=\sup\{c:W(c)>0\}$ is the unique root of $W$ | `estimate` (definition), `exists_root_of_meet`, `root_unique` | `SignReduction`, `Root` | compiled | Same hypotheses. Not formalized: $\widehat{\mathcal Z}$ is the unique positive solution of eq. (1). |
+| Definition 2: $H$, $I$ and $\beta$ | `overlap`, `overlapI`, `betaOverlap` (definitions), `respStar` (the responsibility $\pi^\star$) | `Overlap`, `ChiSquare` | compiled | $n_{\mathrm{ov}}$ and $\sigma_N$ are not separate definitions; they appear in `sigma_neff_two`. |
+| Lemma 3(a): $H=s_1\mathbb E_p\pi^\star=s_2\mathbb E_g(1-\pi^\star)$ | `overlap_eq_s₁_mul`, `overlap_eq_s₂_mul` | `Overlap` | compiled | None. |
+| Lemma 3(b): $\varepsilon_B/2\le H\le\varepsilon_B$ | `bayesError` (definition), `overlap_le_bayesError`, `bayesError_le_two_overlap`; pointwise steps `harmonic_le_min`, `min_le_two_harmonic` | `Overlap`, `OverlapPointwise` | compiled | Assumes $p$ and $g$ measurable and $p$ integrable, which the paper leaves implicit. |
+| Lemma 3(c): $I\ge\{1+s_1\chi^2(p\Vert g)\}^{-1}$ and $I\ge\{1+s_2\chi^2(g\Vert p)\}^{-1}$ | `chiSq` (definition), `chiSq_eq`, `overlapI_eq`, `overlapI_ge_chiSq`, `overlapI_ge_chiSq_swap` | `ChiSquare` | not yet compiled | Assumes $\chi^2(p\Vert g)<\infty$ in the form "$p=0$ wherever $g=0$, and $p^2/g$ integrable" (with $p$ and $g$ exchanged for the second bound); for $\chi^2=\infty$ the paper's bound reads $I\ge0$. Also assumes the hypotheses of Lemma 3(d). The proof integrates $p(tg-m)^2\ge0$ instead of using Jensen's inequality. |
+| Lemma 3(d): $\beta=s_1s_2\int(p-g)^2/m\,d\nu$, and $\beta=0$ if and only if $p=g$ almost everywhere | `beta_integrand_identity`, `betaOverlap_eq_integral`, `betaOverlap_eq_zero_iff` | `Overlap` | compiled | Assumes $p$ and $g$ measurable and integrable, with $\int p=\int g=1$ and $s_1+s_2=1$. |
+| Theorem 5(a), all three claims | `sign_reduction`, `sign_reduction_ge`, `sign_reduction_ge_iff`; general forms `estimate_le_iff`, `nonneg_of_le_estimate`, `le_estimate_iff` | `SignReduction` | compiled | Stated for every realization of the draws, which implies the paper's "for every joint law of the draws". |
+| Definition 11: $\beta_{kl}=1-(s_k^{-1}+s_l^{-1})/R_{kl}$ | `betaContrast` (definition) | `Contrast` | compiled | $R_{kl}$ is $\phi_k-\phi_l$; see Conventions. |
+| Lemma 12(a): $\phi_l\le\phi_j\le\phi_k$, and $u_{kl}$ takes values in $[\phi_l,\phi_k]$ | `potential_le_source`, `sink_le_potential` (for every reversible network), `potential_bounds` (for the overlap matrix of the model) | `Energy`, `Contrast` | compiled | Finite $\Theta$. The bound on $u_{kl}$ is stated where the mixture $m$ is positive. |
+| Lemma 12(b): $\mathbb E_{p_j}u_{kl}=\phi_j-a_j/s_j$ | `expect_potential_unit`; general right-hand side `expect_potential` | `Potential` | compiled | Finite $\Theta$. |
+| Lemma 12(c): $\sum_jN_j\mathrm{Var}_{p_j}(u_{kl})=N\beta_{kl}R_{kl}$, $\mathbb E_{p_k}u_{kl}-\mathbb E_{p_l}u_{kl}=\beta_{kl}R_{kl}$, $R_{kl}\ge s_k^{-1}+s_l^{-1}$, $\beta_{kl}\in[0,1)$ | `sum_variance_potential`, `sum_variance_eq_beta_mul`, `expect_diff_potential`, `resistance_ge_inv_add_inv`, `betaContrast_nonneg`, `betaContrast_lt_one`; general right-hand side `sum_variance_general` | `Potential`, `Contrast` | compiled | Finite $\Theta$. The variance identity is stated with $s_j$ in place of $N_j$, that is, divided by $N$. |
+| Lemma 12(d): for $K=2$, $R_{12}=1/H$, $\beta_{12}=\beta$, $\sigma_{12}=\sigma_N$ and $n_{\mathrm{ov},12}=n_{\mathrm{ov}}$ | `overlap_two`, `resistance_two`, `betaContrast_two`, `sigma_neff_two` | `Contrast` | compiled | Finite $\Theta$. $H$ is the finite sum of `overlap_two`, not the integral `overlap` of `Overlap`. |
+| Lemma 12(e): $\mathcal O$ is row-stochastic and reversible with respect to $s$; $R_{kl}$ is the commute time between $k$ and $l$; the mean return time to $k$ is $1/s_k$ | `overlapMat` (definition), `overlapMat_row_sum`, `overlapMat_reversible`, `commute_time_overlap`; for every reversible network `commute_time`, `return_time`, `resistance_well_defined` | `Potential`, `Resistance` | compiled | Finite $\Theta$. Hitting times enter as solutions of the first-step equations; that the expected hitting times solve them, and that $\mathcal O$ is the transition matrix of the overlap chain, are not formalized. See Conventions for $\mathcal H=\mathrm{diag}(s)(\mathrm{Id}-\mathcal O)$. |
+| Corollary 15(b), upper bound: $R_{kl}\le\sum_{i=1}^rH_{j_{i-1}j_i}^{-1}$ for every path $k=j_0,\dots,j_r=l$ in the overlap graph | `series_bound` | `Energy` | compiled | The path has no repeated vertex and positive edge overlaps, which is what a path in the overlap graph means. |
+| Corollary 15(b), lower bound for the path $1,\dots,K$: $R_{1K}\ge R_{\mathrm{path}}^2/(R_{\mathrm{path}}+\Omega)$ | `pathEdge`, `rpathFn`, `pathOmega` (definitions), `energy_rpathFn`, `path_lower_bound`; Dirichlet's principle `energy` (definition), `green`, `resistance_eq_energy`, `dirichlet`, `resistance_ge_of_test`, `resistance_ge_of_test'` | `Energy`, `Path` | compiled | The vertices are `Fin (n + 1)` in path order, so the paper's vertex $j$ is vertex $j-1$, and `rpathFn j` is the paper's $R_{\mathrm{path}}(j+1)$. |
+| Corollary 15(c), edge bounds: $(s_i+s_j)H^{(2)}_{ij}/(1+\iota_{ij})\le H_{ij}\le(s_i+s_j)H^{(2)}_{ij}$ | `pairMix`, `twoSampleOverlap`, `intrusion` (definitions), `edgeOverlap_eq`, `twoSampleOverlap_eq`, `edgeOverlap_le`, `edgeOverlap_ge`; pointwise step `div_mix_le_div_pair` | `EdgeOverlap`, `OverlapPointwise` | compiled | Finite $\Theta$. |
+| Corollary 15(c), $I^{(2)}_{ij}\le\mathrm{BC}_{ij}$ | `two_harmonic_le_sqrt` (pointwise) | `OverlapPointwise` | compiled | Only the pointwise inequality $2xy/(x+y)\le\sqrt{xy}$. |
+
+## Not formalized
+
+- **Lemma 1:** parts (a) and (d), the formula for $W'$ in (b), and the claim about eq. (1) in (c).
+- **Lemma 3(e):** the asymptotic variance.
+- **Corollary 15(c):** the bound $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}$, the two-sided bound on $R_{1K}$ along a path, and the numbers of draws.
+- **Probabilistic results:** Theorem 5(b),(c), Corollary 6, Theorems 7 and 8, Proposition 9, Corollary 10, Theorems 13 and 14, Corollary 15(a), and Theorems 18, 19 and 20 (Markov chain draws).
+- **Appendix:** the results of the appendix, except where they are listed above.
+
+## Conventions
+
+- **Finite space for $K$ distributions.** In `Potential`, `Contrast`, `EdgeOverlap`, `Energy`, `Resistance` and `Path`, $\Theta$ is a finite type. The base measure gives weight `w θ ≥ 0` to the point `θ`, and `P k θ ≥ 0` is the density of $p_k$, with `∑ θ, w θ * P k θ = 1`. Integrals are the sums `∑ θ, w θ * (⋯)`. The two-distribution results in `Overlap`, `ChiSquare`, `OverlapPointwise`, `SignReduction` and `Root` hold on a general measurable space.
+- **Potentials and resistances.** A potential is any solution `φ` of `lap s O φ = unitCurrent k l`, that is $\mathcal H\phi=e_k-e_l$, and $R_{kl}$ is `φ k - φ l`. This difference does not depend on the solution chosen (`resistance_well_defined`). The paper writes $R_{kl}=(e_k-e_l)^\top\mathcal H^+(e_k-e_l)$; the pseudo-inverse is not formalized.
+- **Connectivity.** The paper assumes that the overlap graph is connected. Here this is the hypothesis `hker`: the kernel of `lap s O` consists of the constant vectors.
+- **The overlap Laplacian.** `lap s O` is defined as $\mathrm{diag}(s)(\mathrm{Id}-\mathcal O)$, the identity in Lemma 12(e). `lap_eq_sum` and `s_mul_overlapMat` show that it acts as $\sum_{k<l}H_{kl}(e_k-e_l)(e_k-e_l)^\top$ with $H_{kl}=\mathbb E_m(\pi^\star_k\pi^\star_l)$, the second form of the paper's definition of $\mathcal H$. The first form, $\mathbb E_m(\mathrm{diag}\,\pi^\star-\pi^\star\pi^{\star\top})$, is not stated.
+- **The estimate.** $\hat c$ takes values in `EReal`, that is $[-\infty,\infty]$.
+- **Densities.** Unnormalized and normalized densities are real-valued functions `Θ → ℝ` with nonnegativity hypotheses.
+
+## Names
+
+| Paper | Lean | Paper | Lean |
+|---|---|---|---|
+| $\pi_c$ | `resp` | $W$ | `W` |
+| $\hat c$ | `estimate` | $A=\{f>0,g>0\}$ | `InA` |
+| $\pi^\star$ (two distributions) | `respStar` | $\pi^\star_k$ ($K$ distributions) | `piStar` |
+| $H$, $I$, $\beta$ | `overlap`, `overlapI`, `betaOverlap` | $\varepsilon_B$, $\chi^2$ | `bayesError`, `chiSq` |
+| $m$, $m_{ij}$ | `mix`, `pairMix` | $\mathbb E_{p_j}$ | `expect` |
+| $\mathcal O$ | `overlapMat` | $\mathcal H$ | `lap` |
+| $e_k-e_l$ | `unitCurrent` | $u_{kl}$ | `potentialFn` |
+| $\beta_{kl}$ | `betaContrast` | $\mathcal E$ | `energy` |
+| $H_{i,i+1}$ on the path | `pathEdge` | $R_{\mathrm{path}}(\cdot)$, $\Omega$ | `rpathFn`, `pathOmega` |
+| $H^{(2)}_{ij}$ | `twoSampleOverlap` | $\iota_{ij}$ | `intrusion` |
 
 ## Module system
 
@@ -78,4 +90,4 @@ Every file is a Lean module:
 
 ## AI assistance
 
-The Lean code in this repository was drafted with Claude (Anthropic), an AI assistant, and checked by compiling it with Lean and Mathlib. The author reviewed it and is responsible for its content. Commits containing code drafted with Claude carry the trailer `Co-authored-by: Claude <noreply@anthropic.com>`.
+The Lean code in this repository was drafted with Claude (Anthropic), an AI assistant, and checked by compiling it with Lean and Mathlib. The author reviewed it and is responsible for its content. Commits containing work drafted with Claude carry the trailer `Co-authored-by: Claude <noreply@anthropic.com>`.
