@@ -18,7 +18,9 @@ With `x = s₁ p` and `y = s₂ g`:
 * `respStar s₁ s₂ p g = s₂ g / m`, the responsibility `π*` at the true normalizing constant.
 
 Lemma 3(a) is `overlap_eq_s₁_mul` and `overlap_eq_s₂_mul`; Lemma 3(b) is
-`overlap_le_bayesError` and `bayesError_le_two_overlap`.
+`overlap_le_bayesError` and `bayesError_le_two_overlap`; Lemma 3(d) is `betaOverlap_eq_integral`
+and `betaOverlap_eq_zero_iff`, with `betaOverlap ν s₁ s₂ p g = 1 - H / (s₁ s₂)` the `β` of
+Definition 2.
 -/
 
 @[expose] public section
@@ -41,6 +43,10 @@ def bayesError (ν : Measure Θ) (s₁ s₂ : ℝ) (p g : Θ → ℝ) : ℝ :=
 
 /-- The responsibility `π* = s₂ g / m`. -/
 def respStar (s₁ s₂ : ℝ) (p g : Θ → ℝ) (θ : Θ) : ℝ := s₂ * g θ / (s₁ * p θ + s₂ * g θ)
+
+/-- `β = 1 - I` of Definition 2, with `I = H / (s₁ s₂)`. -/
+def betaOverlap (ν : Measure Θ) (s₁ s₂ : ℝ) (p g : Θ → ℝ) : ℝ :=
+  1 - overlap ν s₁ s₂ p g / (s₁ * s₂)
 
 variable {ν : Measure Θ} {s₁ s₂ : ℝ} {p g : Θ → ℝ}
 
@@ -120,6 +126,100 @@ theorem bayesError_le_two_overlap (hs₁ : 0 ≤ s₁) (hs₂ : 0 ≤ s₂) (hp0
   exact integral_mono (integrable_bayesError_integrand hs₁ hs₂ hp0 hg0 hpm hgm hpi)
     ((integrable_overlap_integrand hs₁ hs₂ hp0 hg0 hpm hgm hpi).const_mul 2)
     fun θ => min_le_two_harmonic (mul_nonneg hs₁ (hp0 θ)) (mul_nonneg hs₂ (hg0 θ))
+
+/-! ## Lemma 3(d) -/
+
+/-- The pointwise identity behind Lemma 3(d), using `s₁ + s₂ = 1`:
+`s₁ s₂ (p - g)² / m = s₂ p + s₁ g - (s₁ p)(s₂ g) / (s₁ s₂ m)`. -/
+lemma beta_integrand_identity (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (hs : s₁ + s₂ = 1)
+    (hp0 : ∀ θ, 0 ≤ p θ) (hg0 : ∀ θ, 0 ≤ g θ) (θ : Θ) :
+    s₁ * s₂ * ((p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ)) =
+      s₂ * p θ + s₁ * g θ - 1 / (s₁ * s₂) * (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ)) := by
+  have hx : 0 ≤ s₁ * p θ := mul_nonneg hs₁.le (hp0 θ)
+  have hy : 0 ≤ s₂ * g θ := mul_nonneg hs₂.le (hg0 θ)
+  rcases eq_or_lt_of_le (add_nonneg hx hy) with h | h
+  · have hx0 : s₁ * p θ = 0 := by linarith
+    have hy0 : s₂ * g θ = 0 := by linarith
+    have hp' : p θ = 0 := (mul_eq_zero.mp hx0).resolve_left hs₁.ne'
+    have hg' : g θ = 0 := (mul_eq_zero.mp hy0).resolve_left hs₂.ne'
+    simp [hp', hg']
+  · have hs₂' : s₂ = 1 - s₁ := by linarith
+    subst hs₂'
+    have hm : s₁ * p θ + (1 - s₁) * g θ ≠ 0 := h.ne'
+    have h1 : s₁ ≠ 0 := hs₁.ne'
+    have h2 : 1 - s₁ ≠ 0 := hs₂.ne'
+    field_simp <;> ring
+
+/-- Lemma 3(d): `β = s₁ s₂ ∫ (p - g)² / m dν`. -/
+theorem betaOverlap_eq_integral (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (hs : s₁ + s₂ = 1)
+    (hp0 : ∀ θ, 0 ≤ p θ) (hg0 : ∀ θ, 0 ≤ g θ) (hpm : Measurable p) (hgm : Measurable g)
+    (hpi : Integrable p ν) (hgi : Integrable g ν) (hp1 : ∫ θ, p θ ∂ν = 1)
+    (hg1 : ∫ θ, g θ ∂ν = 1) :
+    betaOverlap ν s₁ s₂ p g = s₁ * s₂ * ∫ θ, (p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ) ∂ν := by
+  have i1 : Integrable (fun θ => s₂ * p θ) ν := hpi.const_mul s₂
+  have i2 : Integrable (fun θ => s₁ * g θ) ν := hgi.const_mul s₁
+  have i12 : Integrable (fun θ => s₂ * p θ + s₁ * g θ) ν := i1.add i2
+  have i3 : Integrable (fun θ => 1 / (s₁ * s₂) *
+      (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ))) ν :=
+    (integrable_overlap_integrand hs₁.le hs₂.le hp0 hg0 hpm hgm hpi).const_mul _
+  have hR : ∫ θ, s₁ * s₂ * ((p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ)) ∂ν =
+      ∫ θ, (s₂ * p θ + s₁ * g θ -
+        1 / (s₁ * s₂) * (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ))) ∂ν :=
+    integral_congr_ae (ae_of_all _ (beta_integrand_identity hs₁ hs₂ hs hp0 hg0))
+  rw [integral_sub i12 i3, integral_add i1 i2] at hR
+  simp only [integral_const_mul] at hR
+  rw [hp1, hg1] at hR
+  unfold betaOverlap overlap
+  rw [hR]
+  linear_combination (-1 : ℝ) * hs
+
+/-- Lemma 3(d): `β = 0` if and only if `p = g` almost everywhere. -/
+theorem betaOverlap_eq_zero_iff (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) (hs : s₁ + s₂ = 1)
+    (hp0 : ∀ θ, 0 ≤ p θ) (hg0 : ∀ θ, 0 ≤ g θ) (hpm : Measurable p) (hgm : Measurable g)
+    (hpi : Integrable p ν) (hgi : Integrable g ν) (hp1 : ∫ θ, p θ ∂ν = 1)
+    (hg1 : ∫ θ, g θ ∂ν = 1) : betaOverlap ν s₁ s₂ p g = 0 ↔ p =ᵐ[ν] g := by
+  rw [betaOverlap_eq_integral hs₁ hs₂ hs hp0 hg0 hpm hgm hpi hgi hp1 hg1]
+  have hpos : s₁ * s₂ ≠ 0 := (mul_pos hs₁ hs₂).ne'
+  have hq0 : 0 ≤ fun θ => (p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ) := fun θ =>
+    div_nonneg (sq_nonneg _) (add_nonneg (mul_nonneg hs₁.le (hp0 θ)) (mul_nonneg hs₂.le (hg0 θ)))
+  have hqi : Integrable (fun θ => (p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ)) ν := by
+    have i1 : Integrable (fun θ => s₂ * p θ) ν := hpi.const_mul s₂
+    have i2 : Integrable (fun θ => s₁ * g θ) ν := hgi.const_mul s₁
+    have i3 : Integrable (fun θ => 1 / (s₁ * s₂) *
+        (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ))) ν :=
+      (integrable_overlap_integrand hs₁.le hs₂.le hp0 hg0 hpm hgm hpi).const_mul _
+    have i : Integrable (fun θ => 1 / (s₁ * s₂) * (s₂ * p θ + s₁ * g θ -
+        1 / (s₁ * s₂) * (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ)))) ν :=
+      ((i1.add i2).sub i3).const_mul _
+    refine i.congr (ae_of_all _ fun θ => ?_)
+    change 1 / (s₁ * s₂) * (s₂ * p θ + s₁ * g θ -
+        1 / (s₁ * s₂) * (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ))) =
+      (p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ)
+    rw [← beta_integrand_identity hs₁ hs₂ hs hp0 hg0 θ, ← mul_assoc, one_div_mul_cancel hpos,
+      one_mul]
+  have hzero : ∀ θ, (p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ) = 0 ↔ p θ = g θ := by
+    intro θ
+    have hx : 0 ≤ s₁ * p θ := mul_nonneg hs₁.le (hp0 θ)
+    have hy : 0 ≤ s₂ * g θ := mul_nonneg hs₂.le (hg0 θ)
+    rcases eq_or_lt_of_le (add_nonneg hx hy) with h | h
+    · have hx0 : s₁ * p θ = 0 := by linarith
+      have hy0 : s₂ * g θ = 0 := by linarith
+      have hp' : p θ = 0 := (mul_eq_zero.mp hx0).resolve_left hs₁.ne'
+      have hg' : g θ = 0 := (mul_eq_zero.mp hy0).resolve_left hs₂.ne'
+      simp [hp', hg']
+    · rw [div_eq_zero_iff, or_iff_left h.ne', pow_eq_zero_iff two_ne_zero, sub_eq_zero]
+  constructor
+  · intro h
+    have h' : ∫ θ, (p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ) ∂ν = 0 :=
+      (mul_eq_zero.mp h).resolve_left hpos
+    have hae := (integral_eq_zero_iff_of_nonneg hq0 hqi).mp h'
+    filter_upwards [hae] with θ hθ
+    exact (hzero θ).mp hθ
+  · intro h
+    have hae : (fun θ => (p θ - g θ) ^ 2 / (s₁ * p θ + s₂ * g θ)) =ᵐ[ν] 0 := by
+      filter_upwards [h] with θ hθ
+      exact (hzero θ).mpr hθ
+    rw [integral_eq_zero_of_ae hae, mul_zero]
 
 end
 

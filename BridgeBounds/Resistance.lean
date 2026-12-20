@@ -129,6 +129,43 @@ theorem resistance_well_defined
   simp only [Pi.sub_apply] at h
   linarith
 
+/-! ## The unit current -/
+
+omit [Fintype ι] in
+lemma unitCurrent_sq {k l : ι} (hkl : k ≠ l) (j : ι) :
+    unitCurrent k l j ^ 2 = (if j = k then 1 else 0) + (if j = l then 1 else 0) := by
+  unfold unitCurrent
+  by_cases hjk : j = k
+  · simp [hjk, hkl]
+  · by_cases hjl : j = l
+    · simp [hjl, Ne.symm hkl]
+    · simp [hjk, hjl]
+
+omit [Fintype ι] in
+lemma unitCurrent_left {k l : ι} (hkl : k ≠ l) : unitCurrent k l k = 1 := by
+  simp [unitCurrent, hkl]
+
+omit [Fintype ι] in
+lemma unitCurrent_right {k l : ι} (hkl : k ≠ l) : unitCurrent k l l = -1 := by
+  simp [unitCurrent, Ne.symm hkl]
+
+omit [Fintype ι] in
+lemma unitCurrent_swap (k l j : ι) : unitCurrent l k j = -unitCurrent k l j := by
+  unfold unitCurrent
+  ring
+
+lemma sum_mul_unitCurrent (φ : ι → ℝ) (k l : ι) : ∑ j, φ j * unitCurrent k l j = φ k - φ l := by
+  simp [unitCurrent, mul_sub, Finset.sum_sub_distrib]
+
+lemma sum_unitCurrent_sq_div {k l : ι} (hkl : k ≠ l) :
+    ∑ j, unitCurrent k l j ^ 2 / s j = 1 / s k + 1 / s l := by
+  simp [unitCurrent_sq hkl, add_div, Finset.sum_add_distrib, ite_div]
+
+omit [DecidableEq ι] in
+lemma lap_neg (v : ι → ℝ) (j : ι) : lap s O (-v) j = -lap s O v j := by
+  simp only [lap, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib]
+  ring
+
 end
 
 end BridgeBounds

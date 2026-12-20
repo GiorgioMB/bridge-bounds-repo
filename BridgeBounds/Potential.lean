@@ -271,25 +271,6 @@ theorem sum_variance_general (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ)
         simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
         ring
 
-/-! ## The unit current -/
-
-omit [Fintype ι] in
-lemma unitCurrent_sq {k l : ι} (hkl : k ≠ l) (j : ι) :
-    unitCurrent k l j ^ 2 = (if j = k then 1 else 0) + (if j = l then 1 else 0) := by
-  unfold unitCurrent
-  by_cases hjk : j = k
-  · simp [hjk, hkl]
-  · by_cases hjl : j = l
-    · simp [hjl, Ne.symm hkl]
-    · simp [hjk, hjl]
-
-lemma sum_mul_unitCurrent (φ : ι → ℝ) (k l : ι) : ∑ j, φ j * unitCurrent k l j = φ k - φ l := by
-  simp [unitCurrent, mul_sub, Finset.sum_sub_distrib]
-
-lemma sum_unitCurrent_sq_div {k l : ι} (hkl : k ≠ l) (s : ι → ℝ) :
-    ∑ j, unitCurrent k l j ^ 2 / s j = 1 / s k + 1 / s l := by
-  simp [unitCurrent_sq hkl, add_div, Finset.sum_add_distrib, ite_div]
-
 /-- Lemma 12(c): `∑ⱼ s j * Var_{p_j}(u_kl) = R_kl - 1 / s k - 1 / s l`, with `R_kl = φ k - φ l`. -/
 theorem sum_variance_potential (hs : ∀ k, 0 < s k) (hP : ∀ k θ, 0 ≤ P k θ)
     {k l : ι} (hkl : k ≠ l) {φ : ι → ℝ}
