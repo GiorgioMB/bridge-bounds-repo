@@ -29,7 +29,7 @@ Tier 1 covers the deterministic and finite-dimensional results. The probabilisti
 | Lemma 12(d): for $K=2$, $R_{12}=1/H$, $\beta_{12}=\beta$, $\sigma_{12}=\sigma_N$, $n_{\mathrm{ov},12}=n_{\mathrm{ov}}$ | `overlap_two`, `resistance_two`, `betaContrast_two`, `sigma_neff_two` | verified (drop 5.1) |
 | Corollary 15(b), upper bound: $R_{kl}\le\sum_iH_{j_{i-1}j_i}^{-1}$ for every path without repeated vertices | `series_bound` | verified (drop 5.1) |
 | Corollary 15(b), lower bound: Dirichlet's principle $R_{kl}\ge(\psi_k-\psi_l)^2/\mathcal E(\psi,\psi)$ | `energy` (definition), `green`, `resistance_eq_energy`, `dirichlet`, `resistance_ge_of_test` | verified (drop 5.1) |
-| Corollary 15(b), lower bound for the path $1,\dots,K$: $R_{1K}\ge R_{\mathrm{path}}^2/(R_{\mathrm{path}}+\Omega)$ | `pathEdge`, `rpathFn`, `pathOmega` (definitions), `energy_rpathFn`, `path_lower_bound` | drop 5, not yet verified; vertices `Fin (n + 1)` in path order |
+| Corollary 15(b), lower bound for the path $1,\dots,K$: $R_{1K}\ge R_{\mathrm{path}}^2/(R_{\mathrm{path}}+\Omega)$ | `pathEdge`, `rpathFn`, `pathOmega` (definitions), `energy_rpathFn`, `path_lower_bound` | verified (drop 5.2); vertices `Fin (n + 1)` in path order |
 
 Each declaration's docstring names the paper result it formalizes. The names follow the paper:
 - `resp`: the responsibility $\pi_c$;

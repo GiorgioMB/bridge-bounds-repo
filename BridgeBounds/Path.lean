@@ -85,7 +85,7 @@ lemma sum_adjacent (G : Fin (n + 1) → Fin (n + 1) → ℝ) :
     rw [ite_eq_right hne]
   rw [hlast, add_zero]
   refine Finset.sum_congr rfl fun i _ => ?_
-  have hc : (i.succ : ℕ) = (i.castSucc : ℕ) + 1 := by rw [Fin.val_succ, Fin.coe_castSucc]
+  have hc : (i.succ : ℕ) = (i.castSucc : ℕ) + 1 := by rw [Fin.val_succ, Fin.val_castSucc]
   rw [Finset.sum_eq_single i.succ]
   · rw [ite_eq_left hc]
   · intro b _ hb
@@ -93,7 +93,7 @@ lemma sum_adjacent (G : Fin (n + 1) → Fin (n + 1) → ℝ) :
       intro h
       apply hb
       apply Fin.ext
-      rw [Fin.coe_castSucc] at h
+      rw [Fin.val_castSucc] at h
       rw [Fin.val_succ]
       exact h
     rw [ite_eq_right hne]
@@ -138,7 +138,8 @@ theorem energy_rpathFn (hrev : ∀ i j, s i * O i j = s j * O j i)
     simp only [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
     exact hdecomp a b
-  have hS1 : (∑ a : Fin (n + 1), ∑ b : Fin (n + 1), if (a : ℕ) + 1 < (b : ℕ) then F a b else 0) = pathOmega s O := by
+  have hS1 : (∑ a : Fin (n + 1), ∑ b : Fin (n + 1),
+      if (a : ℕ) + 1 < (b : ℕ) then F a b else 0) = pathOmega s O := by
     unfold pathOmega
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
     split_ifs
@@ -164,7 +165,8 @@ theorem energy_rpathFn (hrev : ∀ i j, s i * O i j = s j * O j i)
     have hstep : ψ i.succ = ψ i.castSucc + 1 / pathEdge s O i := rpathFn_succ i
     change pathEdge s O i * (ψ i.castSucc - ψ i.succ) ^ 2 = 1 / pathEdge s O i
     rw [hstep]
-    field_simp <;> ring
+    field_simp
+    ring
   rw [hE, hsplit, hS1, hS2, hS1, hS3, hS4, hS3']
   ring
 
