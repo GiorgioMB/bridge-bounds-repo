@@ -35,8 +35,11 @@ every `r`, as in the paper.
 
 ## Status
 
-`key_ineq` and `mean_exp_le` are stated with `sorry`; the rest of the first bound is proved. The
-second bound of Lemma F.2, through `b(γ)`, is not yet formalized.
+The first bound of Lemma F.2 is proved; nothing in this file uses `sorry`. Bennett's lemma rests
+on `exp_le_bennett`, from the exponential series. The key inequality expands each term in a
+geometric series of exponentials, applies Bennett's bound term by term (`geom_bennett`), and
+replaces the stochastic ordering of geometric laws by the closed-form inequality `geomA_anti`.
+The second bound of Lemma F.2, through `b(γ)`, is not yet formalized.
 -/
 
 @[expose] public section
@@ -121,6 +124,192 @@ lemma hBen_le_rate {γ M r V : ℝ} (hγ1 : γ ≤ 1) (hV : 0 ≤ V)
 
 lemma hBen_nonneg (M x : ℝ) : 0 ≤ hBen M x :=
   div_nonneg (by linarith [Real.add_one_le_exp (x * M)]) (sq_nonneg M)
+
+/-! ### Bennett's bound for one exponential -/
+
+/-- `e^y ≤ 1 + y + y²/2` for `y ≤ 0`: with `s = -y`, `e^s ≥ 1 + s + s²/2` and
+`(1 - s + s²/2)(1 + s + s²/2) = 1 + s⁴/4 ≥ 1`. -/
+lemma exp_le_quadratic_of_nonpos {y : ℝ} (hy : y ≤ 0) : Real.exp y ≤ 1 + y + y ^ 2 / 2 := by
+  have hs : 0 ≤ -y := by linarith
+  have hq := Real.quadratic_le_exp_of_nonneg hs
+  have hA : 0 < 1 + y + y ^ 2 / 2 := by nlinarith [sq_nonneg (y + 1)]
+  have hprod : 1 ≤ (1 + y + y ^ 2 / 2) * Real.exp (-y) := by
+    nlinarith [mul_le_mul_of_nonneg_left hq hA.le, pow_nonneg (sq_nonneg y) 2]
+  have hexp : Real.exp y * Real.exp (-y) = 1 := by rw [← Real.exp_add]; simp
+  nlinarith [Real.exp_pos y, Real.exp_pos (-y)]
+
+/-- `e^{tY} - 1 - tY ≤ t² (e^Y - 1 - Y)` for `0 ≤ t ≤ 1` and `Y ≥ 0`, term by term on the
+exponential series. -/
+lemma exp_sub_le_sq_mul {t Y : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hY : 0 ≤ Y) :
+    Real.exp (t * Y) - 1 - t * Y ≤ t ^ 2 * (Real.exp Y - 1 - Y) := by
+  have hser : ∀ x : ℝ, HasSum (fun n : ℕ => ((Nat.factorial n : ℝ))⁻¹ * x ^ n) (Real.exp x) := by
+    intro x
+    have h := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) x
+    rw [← congrFun Real.exp_eq_exp_ℝ x] at h
+    simpa only [smul_eq_mul] using h
+  have hshift : ∀ x : ℝ, HasSum (fun n : ℕ => ((Nat.factorial (n + 2) : ℝ))⁻¹ * x ^ (n + 2))
+      (Real.exp x - 1 - x) := by
+    intro x
+    have h := (hasSum_nat_add_iff' 2).2 (hser x)
+    have e : Real.exp x - ∑ i ∈ Finset.range 2, ((Nat.factorial i : ℝ))⁻¹ * x ^ i =
+        Real.exp x - 1 - x := by
+      rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero,
+        Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, inv_one, pow_zero, pow_one]
+      ring
+    rw [e] at h
+    exact h
+  refine hasSum_le (fun n => ?_) (hshift (t * Y)) ((hshift Y).mul_left (t ^ 2))
+  have hf : 0 ≤ ((Nat.factorial (n + 2) : ℝ))⁻¹ := inv_nonneg.2 (Nat.cast_nonneg _)
+  have htn : t ^ (n + 2) ≤ t ^ 2 := pow_le_pow_of_le_one ht0 ht1 (by omega)
+  have hYn : 0 ≤ Y ^ (n + 2) := pow_nonneg hY _
+  calc ((Nat.factorial (n + 2) : ℝ))⁻¹ * (t * Y) ^ (n + 2)
+      = ((Nat.factorial (n + 2) : ℝ))⁻¹ * (t ^ (n + 2) * Y ^ (n + 2)) := by rw [mul_pow]
+    _ ≤ ((Nat.factorial (n + 2) : ℝ))⁻¹ * (t ^ 2 * Y ^ (n + 2)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right htn hYn) hf
+    _ = t ^ 2 * (((Nat.factorial (n + 2) : ℝ))⁻¹ * Y ^ (n + 2)) := by ring
+
+/-- `e^{xt} - 1 - xt ≤ t² 𝗁_M(x)` for `x > 0` and `t ≤ M`. -/
+lemma exp_sub_le_hBen {t M x : ℝ} (hM : 0 < M) (hx : 0 < x) (ht : t ≤ M) :
+    Real.exp (x * t) - 1 - x * t ≤ t ^ 2 * hBen M x := by
+  have hY : 0 < x * M := mul_pos hx hM
+  have hM2 : 0 < M ^ 2 := pow_pos hM 2
+  unfold hBen
+  rcases le_or_gt t 0 with ht0 | ht0
+  · have h := exp_le_quadratic_of_nonpos (by nlinarith : x * t ≤ 0)
+    have hq := Real.quadratic_le_exp_of_nonneg hY.le
+    have hK : x ^ 2 / 2 ≤ (Real.exp (x * M) - 1 - x * M) / M ^ 2 := by
+      rw [le_div_iff₀ hM2]; nlinarith
+    nlinarith [mul_le_mul_of_nonneg_left hK (sq_nonneg t)]
+  · have hs0 : 0 ≤ t / M := div_nonneg ht0.le hM.le
+    have hs1 : t / M ≤ 1 := (div_le_one hM).2 ht
+    have h := exp_sub_le_sq_mul hs0 hs1 hY.le
+    have e1 : t / M * (x * M) = x * t := by
+      rw [mul_comm x M, ← mul_assoc, div_mul_cancel₀ t hM.ne', mul_comm]
+    rw [e1] at h
+    calc Real.exp (x * t) - 1 - x * t ≤ (t / M) ^ 2 * (Real.exp (x * M) - 1 - x * M) := h
+      _ = t ^ 2 * ((Real.exp (x * M) - 1 - x * M) / M ^ 2) := by rw [div_pow]; ring
+
+/-- Bennett's pointwise bound: `e^{xt} ≤ 1 + xt + t² 𝗁_M(x)` for `x ≥ 0` and `t ≤ M`. -/
+lemma exp_le_bennett {t M x : ℝ} (hM : 0 < M) (hx : 0 ≤ x) (ht : t ≤ M) :
+    Real.exp (x * t) ≤ 1 + x * t + t ^ 2 * hBen M x := by
+  rcases eq_or_lt_of_le hx with hx0 | hx0
+  · rw [← hx0]; simp [hBen]
+  · have h := exp_sub_le_hBen hM hx0 ht
+    linarith
+
+/-! ### The geometric series -/
+
+/-- The stochastic ordering of geometric laws, in closed form: for `γ ≤ q ≤ 1`, the function
+`A(q) = q e^s/(1 - (1-q) e^s) - 1 - s/q = E[e^{s L_q}] - 1 - s E[L_q]` satisfies `A(q) ≤ A(γ)`.
+Clearing denominators, this is `s D_γ D_q ≤ γ q e^s (e^s - 1)` with `D_q = 1 - (1-q) e^s`, which
+follows from `s ≤ e^s - 1` and `e^s (1-γ)(1-q) < 1`. -/
+lemma geomA_anti {γ q s : ℝ} (hγ0 : 0 < γ) (hγq : γ ≤ q) (hq1 : q ≤ 1) (hs : 0 ≤ s)
+    (hrange : (1 - γ) * Real.exp s < 1) :
+    q * Real.exp s / (1 - (1 - q) * Real.exp s) - 1 - s / q ≤
+      γ * Real.exp s / (1 - (1 - γ) * Real.exp s) - 1 - s / γ := by
+  have hE := Real.exp_pos s
+  have hδ : s ≤ Real.exp s - 1 := by linarith [Real.add_one_le_exp s]
+  have hq0 : 0 < q := lt_of_lt_of_le hγ0 hγq
+  have hDγ : 0 < 1 - (1 - γ) * Real.exp s := by linarith
+  have hDq : 0 < 1 - (1 - q) * Real.exp s := by
+    have : (1 - q) * Real.exp s ≤ (1 - γ) * Real.exp s :=
+      mul_le_mul_of_nonneg_right (by linarith) hE.le
+    linarith
+  have hA0 : 0 ≤ (1 - γ) * Real.exp s := mul_nonneg (by linarith) hE.le
+  have haux : (1 - γ) * Real.exp s * (1 - q) ≤ (1 - γ) * Real.exp s :=
+    mul_le_of_le_one_right hA0 (by linarith)
+  have h1 : (1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s) ≤ γ * q * Real.exp s := by
+    nlinarith [mul_nonneg (by linarith [Real.one_le_exp hs] : (0 : ℝ) ≤ Real.exp s - 1)
+      (by linarith : (0 : ℝ) ≤ 1 - (1 - γ) * Real.exp s * (1 - q))]
+  have hprod : s * ((1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s)) ≤
+      Real.exp s * (Real.exp s - 1) * (γ * q) := by
+    calc s * ((1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s))
+        ≤ (Real.exp s - 1) * ((1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s)) :=
+          mul_le_mul_of_nonneg_right hδ (mul_pos hDγ hDq).le
+      _ ≤ (Real.exp s - 1) * (γ * q * Real.exp s) :=
+          mul_le_mul_of_nonneg_left h1 (by linarith [Real.one_le_exp hs])
+      _ = Real.exp s * (Real.exp s - 1) * (γ * q) := by ring
+  have e1 : γ * Real.exp s / (1 - (1 - γ) * Real.exp s) -
+      q * Real.exp s / (1 - (1 - q) * Real.exp s) =
+      Real.exp s * (q - γ) * (Real.exp s - 1) /
+        ((1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s)) := by
+    rw [div_sub_div _ _ hDγ.ne' hDq.ne']
+    congr 1
+    ring
+  have e2 : s / γ - s / q = s * (q - γ) / (γ * q) := by
+    rw [div_sub_div _ _ hγ0.ne' hq0.ne']
+    congr 1
+    ring
+  have hcomp : s / (γ * q) ≤ Real.exp s * (Real.exp s - 1) /
+      ((1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s)) := by
+    rw [le_div_iff₀ (mul_pos hDγ hDq), div_mul_eq_mul_div, div_le_iff₀ (mul_pos hγ0 hq0)]
+    linarith
+  have hdiff : 0 ≤ (γ * Real.exp s / (1 - (1 - γ) * Real.exp s) -
+      q * Real.exp s / (1 - (1 - q) * Real.exp s)) - (s / γ - s / q) := by
+    rw [e1, e2]
+    have e3 : Real.exp s * (q - γ) * (Real.exp s - 1) /
+        ((1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s)) - s * (q - γ) / (γ * q) =
+        (q - γ) * (Real.exp s * (Real.exp s - 1) /
+          ((1 - (1 - γ) * Real.exp s) * (1 - (1 - q) * Real.exp s)) - s / (γ * q)) := by ring
+    rw [e3]
+    exact mul_nonneg (by linarith) (sub_nonneg.2 hcomp)
+  linarith
+
+/-- Bennett's bound summed along the geometric series: with `ρ = (1 - γ) x₀`, for `y ≤ M`,
+`γ x₀ e^{ry}/(1 - ρ e^{ry}) = ∑_n γ x₀ ρⁿ e^{r(n+1)y}` is at most
+`γ x₀ ((1-ρ)⁻¹ + r y (1-ρ)⁻² + (y²/M²)(e^{rM}/(1 - ρ e^{rM}) - (1-ρ)⁻¹ - rM (1-ρ)⁻²))`. -/
+lemma geom_bennett {γ x₀ r M y : ℝ} (hγ1 : γ ≤ 1) (hx0 : 0 < x₀) (hx1 : x₀ ≤ 1)
+    (hM : 0 < M) (hr : 0 ≤ r) (hy : y ≤ M) (hrange : (1 - γ) * Real.exp (r * M) < 1)
+    (hγx : 0 ≤ γ * x₀) :
+    γ * x₀ * Real.exp (r * y) / (1 - (1 - γ) * x₀ * Real.exp (r * y)) ≤
+      γ * x₀ * ((1 - (1 - γ) * x₀)⁻¹ + r * y * ((1 - (1 - γ) * x₀)⁻¹) ^ 2 +
+        y ^ 2 / M ^ 2 * (Real.exp (r * M) * (1 - (1 - γ) * x₀ * Real.exp (r * M))⁻¹ -
+          (1 - (1 - γ) * x₀)⁻¹ - r * M * ((1 - (1 - γ) * x₀)⁻¹) ^ 2)) := by
+  obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = (1 - γ) * x₀ := ⟨_, rfl⟩
+  rw [← hρ]
+  have hρ0 : 0 ≤ ρ := by rw [hρ]; exact mul_nonneg (by linarith) hx0.le
+  have hρ1 : ρ ≤ 1 - γ := by rw [hρ]; exact mul_le_of_le_one_right (by linarith) hx1
+  have hE0 := Real.exp_pos (r * M)
+  have hρE : ρ * Real.exp (r * M) < 1 :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right hρ1 hE0.le) hrange
+  have hρlt : ρ < 1 := by
+    have : ρ ≤ ρ * Real.exp (r * M) :=
+      le_mul_of_one_le_right hρ0 (Real.one_le_exp (mul_nonneg hr hM.le))
+    linarith
+  have hEy : Real.exp (r * y) ≤ Real.exp (r * M) :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hy hr)
+  have hρEy0 : 0 ≤ ρ * Real.exp (r * y) := mul_nonneg hρ0 (Real.exp_pos _).le
+  have hρEy : ρ * Real.exp (r * y) < 1 :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_left hEy hρ0) hρE
+  have hq : 0 < 1 - ρ := by linarith
+  have hf := (hasSum_geometric_of_lt_one hρEy0 hρEy).mul_left (γ * x₀ * Real.exp (r * y))
+  have hP0 : HasSum (fun n : ℕ => ρ ^ n) (1 - ρ)⁻¹ := hasSum_geometric_of_lt_one hρ0 hρlt
+  have hP1 := (hasSum_coe_mul_geometric_of_norm_lt_one
+    (by rw [Real.norm_eq_abs, abs_of_nonneg hρ0]; exact hρlt)).add hP0
+  have hPE := (hasSum_geometric_of_lt_one (mul_nonneg hρ0 hE0.le) hρE).mul_left (Real.exp (r * M))
+  have hg := (hP0.mul_left (γ * x₀)).add ((hP1.mul_left (γ * x₀ * r * y)).add
+    ((hPE.sub (hP0.add (hP1.mul_left (r * M)))).mul_left (γ * x₀ * y ^ 2 / M ^ 2)))
+  have hval : ρ / (1 - ρ) ^ 2 + (1 - ρ)⁻¹ = ((1 - ρ)⁻¹) ^ 2 := by
+    linear_combination (-(1 - ρ)⁻¹) * mul_inv_cancel₀ hq.ne'
+  rw [div_eq_mul_inv]
+  refine (hasSum_le (fun n => ?_) hf hg).trans (le_of_eq ?_)
+  · beta_reduce
+    have h := mul_le_mul_of_nonneg_left
+      (exp_le_bennett hM (mul_nonneg hr (by positivity : (0 : ℝ) ≤ (n : ℝ) + 1)) hy)
+      (mul_nonneg hγx (pow_nonneg hρ0 n))
+    have hpow : Real.exp (r * ((n : ℝ) + 1) * M) = Real.exp (r * M) ^ (n + 1) := by
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+    have heq : γ * x₀ * Real.exp (r * y) * (ρ * Real.exp (r * y)) ^ n =
+        γ * x₀ * ρ ^ n * Real.exp (r * ((n : ℝ) + 1) * y) := by
+      rw [mul_pow, ← Real.exp_natCast_mul,
+        show r * ((n : ℝ) + 1) * y = (n : ℝ) * (r * y) + r * y by ring, Real.exp_add]
+      ring
+    unfold hBen at h
+    rw [hpow] at h
+    rw [heq]
+    refine h.trans (le_of_eq ?_)
+    ring
+  · linear_combination (γ * x₀ * r * y - γ * x₀ * y ^ 2 / M ^ 2 * (r * M)) * hval
 
 namespace GapChain
 
@@ -414,7 +603,18 @@ lemma ip_iter_le {u : Θ → ℝ} {r z : ℝ} (hz : 0 ≤ z)
 lemma mean_exp_le {u : Θ → ℝ} {M x : ℝ} (hM : 0 < M) (hu0 : c.mean u = 0)
     (huM : ∀ θ, u θ ≤ M) (hx : 0 ≤ x) :
     ∑ θ, c.p θ * Real.exp (x * u θ) ≤ 1 + c.var u * hBen M x := by
-  sorry
+  have hpt : ∀ θ, c.p θ * Real.exp (x * u θ) ≤ c.p θ * (1 + x * u θ + u θ ^ 2 * hBen M x) :=
+    fun θ => mul_le_mul_of_nonneg_left (exp_le_bennett hM hx (huM θ)) (c.p_pos θ).le
+  refine (Finset.sum_le_sum fun θ _ => hpt θ).trans (le_of_eq ?_)
+  have hsum : ∑ θ, c.p θ * (1 + x * u θ + u θ ^ 2 * hBen M x) =
+      ∑ θ, c.p θ + x * ∑ θ, c.p θ * u θ + hBen M x * ∑ θ, c.p θ * u θ ^ 2 := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun θ _ => by ring
+  rw [hsum, c.p_sum]
+  unfold var
+  unfold mean at hu0 ⊢
+  rw [hu0]
+  ring
 
 /-- The key inequality: `γ E_p[e^{ru}/(z₀ - (1-γ) e^{ru})] ≤ 1` for
 `z₀ = 1 + γ Var_p(u) E 𝗁_M(r L_γ)`. -/
@@ -422,7 +622,87 @@ lemma key_ineq {u : Θ → ℝ} {M r : ℝ} (hM : 0 < M) (hu0 : c.mean u = 0) (h
     (hr : 0 ≤ r) (hrange : (1 - c.γ) * Real.exp (r * M) < 1) :
     c.γ * ∑ θ, c.p θ * (Real.exp (r * u θ) /
       (1 + bennettRate c.γ M r (c.var u) - (1 - c.γ) * Real.exp (r * u θ))) ≤ 1 := by
-  sorry
+  have hγ0 := c.γ_pos
+  have hγ1 := c.γ_le_one
+  have hvar := c.var_nonneg u
+  have hB0 : 0 ≤ bennettRate c.γ M r (c.var u) :=
+    le_trans (mul_nonneg hvar (hBen_nonneg M r)) (hBen_le_rate hγ1 hvar hrange)
+  obtain ⟨B, hB⟩ : ∃ B, B = bennettRate c.γ M r (c.var u) := ⟨_, rfl⟩
+  rw [← hB]
+  rw [← hB] at hB0
+  have hB1 : 0 < 1 + B := by linarith
+  obtain ⟨x₀, hx⟩ : ∃ x₀, x₀ = (1 + B)⁻¹ := ⟨_, rfl⟩
+  have hx0 : 0 < x₀ := by rw [hx]; exact inv_pos.2 hB1
+  have hxB : x₀ * (1 + B) = 1 := by rw [hx]; exact inv_mul_cancel₀ hB1.ne'
+  have hx1 : x₀ ≤ 1 := by nlinarith [mul_nonneg hx0.le hB0]
+  -- each term in the form of `geom_bennett`
+  have hterm : ∀ θ, c.γ * (Real.exp (r * u θ) / (1 + B - (1 - c.γ) * Real.exp (r * u θ))) =
+      c.γ * x₀ * Real.exp (r * u θ) / (1 - (1 - c.γ) * x₀ * Real.exp (r * u θ)) := by
+    intro θ
+    rw [show 1 - (1 - c.γ) * x₀ * Real.exp (r * u θ) =
+        x₀ * (1 + B - (1 - c.γ) * Real.exp (r * u θ)) by linear_combination (-1 : ℝ) * hxB,
+      mul_assoc c.γ x₀, mul_div_assoc, mul_div_mul_left _ _ hx0.ne']
+  have hbound := fun θ => geom_bennett hγ1 hx0 hx1 hM hr (huM θ) hrange
+    (mul_nonneg hγ0.le hx0.le)
+  obtain ⟨q, hq⟩ : ∃ q, q = 1 - (1 - c.γ) * x₀ := ⟨_, rfl⟩
+  simp only [← hq] at hbound
+  obtain ⟨K, hK⟩ : ∃ K, K = Real.exp (r * M) * (1 - (1 - c.γ) * x₀ * Real.exp (r * M))⁻¹ -
+      q⁻¹ - r * M * q⁻¹ ^ 2 := ⟨_, rfl⟩
+  simp only [← hK] at hbound
+  have hpt : ∀ θ, c.γ * (c.p θ * (Real.exp (r * u θ) / (1 + B - (1 - c.γ) * Real.exp (r * u θ))))
+      ≤ c.p θ * (c.γ * x₀ * (q⁻¹ + r * u θ * q⁻¹ ^ 2 + u θ ^ 2 / M ^ 2 * K)) := by
+    intro θ
+    rw [show c.γ * (c.p θ * (Real.exp (r * u θ) / (1 + B - (1 - c.γ) * Real.exp (r * u θ)))) =
+        c.p θ * (c.γ * (Real.exp (r * u θ) / (1 + B - (1 - c.γ) * Real.exp (r * u θ)))) by ring,
+      hterm θ]
+    exact mul_le_mul_of_nonneg_left (hbound θ) (c.p_pos θ).le
+  have hu0' : ∑ θ, c.p θ * u θ = 0 := hu0
+  have hV : ∑ θ, c.p θ * u θ ^ 2 = c.var u := by
+    unfold var mean; rw [hu0']; ring
+  have hsumR : ∑ θ, c.p θ * (c.γ * x₀ * (q⁻¹ + r * u θ * q⁻¹ ^ 2 + u θ ^ 2 / M ^ 2 * K)) =
+      c.γ * x₀ * (q⁻¹ + c.var u / M ^ 2 * K) := by
+    have e : ∀ θ, c.p θ * (c.γ * x₀ * (q⁻¹ + r * u θ * q⁻¹ ^ 2 + u θ ^ 2 / M ^ 2 * K)) =
+        c.γ * x₀ * q⁻¹ * c.p θ + c.γ * x₀ * r * q⁻¹ ^ 2 * (c.p θ * u θ) +
+          c.γ * x₀ * K / M ^ 2 * (c.p θ * u θ ^ 2) := fun θ => by ring
+    rw [Finset.sum_congr rfl fun θ _ => e θ, Finset.sum_add_distrib, Finset.sum_add_distrib,
+      ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, c.p_sum, hu0', hV]
+    ring
+  -- the closed-form inequality
+  have hqpos : 0 < q := by rw [hq]; nlinarith [mul_nonneg (sub_nonneg.2 hγ1) (sub_nonneg.2 hx1)]
+  have hγq : c.γ ≤ q := by rw [hq]; nlinarith [mul_nonneg (sub_nonneg.2 hγ1) (sub_nonneg.2 hx1)]
+  have hq1 : q ≤ 1 := by rw [hq]; nlinarith [mul_nonneg (sub_nonneg.2 hγ1) hx0.le]
+  have hA := geomA_anti hγ0 hγq hq1 (mul_nonneg hr hM.le) hrange
+  have h1q : 1 - q = (1 - c.γ) * x₀ := by rw [hq]; ring
+  rw [h1q] at hA
+  have hqinv : q * q⁻¹ = 1 := mul_inv_cancel₀ hqpos.ne'
+  have hγinv : c.γ * c.γ⁻¹ = 1 := mul_inv_cancel₀ hγ0.ne'
+  have hKA : K = q⁻¹ * (q * Real.exp (r * M) / (1 - (1 - c.γ) * x₀ * Real.exp (r * M)) - 1 -
+      r * M / q) := by
+    rw [hK]
+    linear_combination
+      (-(Real.exp (r * M) * (1 - (1 - c.γ) * x₀ * Real.exp (r * M))⁻¹)) * hqinv
+  have hBA : B = c.var u / M ^ 2 * (c.γ * (c.γ * Real.exp (r * M) /
+      (1 - (1 - c.γ) * Real.exp (r * M)) - 1 - r * M / c.γ)) := by
+    rw [hB]
+    unfold bennettRate
+    linear_combination (c.var u / M ^ 2 * (r * M)) * hγinv
+  have hw : 0 ≤ c.var u / M ^ 2 := div_nonneg hvar (pow_pos hM 2).le
+  have hcoef : 0 ≤ c.γ * x₀ * q⁻¹ :=
+    mul_nonneg (mul_nonneg hγ0.le hx0.le) (inv_nonneg.2 hqpos.le)
+  have hfinal : c.γ * x₀ * (q⁻¹ + c.var u / M ^ 2 * K) ≤ 1 := by
+    rw [hKA]
+    have hstep := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hA hw) hcoef
+    have hid : c.γ * x₀ * q⁻¹ * (1 + c.var u / M ^ 2 * (c.γ * Real.exp (r * M) /
+        (1 - (1 - c.γ) * Real.exp (r * M)) - 1 - r * M / c.γ)) = 1 := by
+      linear_combination q⁻¹ * hxB - q⁻¹ * hq + hqinv - x₀ * q⁻¹ * hBA
+    linarith
+  calc c.γ * ∑ θ, c.p θ * (Real.exp (r * u θ) / (1 + B - (1 - c.γ) * Real.exp (r * u θ)))
+      = ∑ θ, c.γ * (c.p θ * (Real.exp (r * u θ) / (1 + B - (1 - c.γ) * Real.exp (r * u θ)))) := by
+        rw [Finset.mul_sum]
+    _ ≤ ∑ θ, c.p θ * (c.γ * x₀ * (q⁻¹ + r * u θ * q⁻¹ ^ 2 + u θ ^ 2 / M ^ 2 * K)) :=
+        Finset.sum_le_sum fun θ _ => hpt θ
+    _ = c.γ * x₀ * (q⁻¹ + c.var u / M ^ 2 * K) := hsumR
+    _ ≤ 1 := hfinal
 
 /-! ### Lemma F.2 -/
 

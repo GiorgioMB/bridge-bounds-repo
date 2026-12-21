@@ -22,7 +22,7 @@ lake exe cache get
 lake build
 ```
 
-`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. Apart from `Bennett`, which is in progress (see below), the repository contains no `sorry` and no `axiom`.
+`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. The repository contains no `sorry` and no `axiom`.
 
 ## Formalized results
 
@@ -93,13 +93,13 @@ These files contain complete proofs without `sorry`, which have not yet been com
 | Lemma C.1: the mean $\mu(t)$ and variance $v(t)$ of $W(c^\star+t)$ under independent sampling, parts (a)–(c) | `meanW_eq`, `meanW_sign`, `abs_meanW_bounds`, `abs_meanW_add_le`, `varW_zero`, `varW_le_cosh`, `varW_bounds` | `MeanVar` | $\mu$ and $v$ are defined by their closed forms $N(s_2\mathbb E_g[1-\pi_t]-s_1\mathbb E_p\pi_t)$ and $N(s_2\mathrm{Var}_g\pi_t+s_1\mathrm{Var}_p\pi_t)$, which are the mean and variance of $W(c^\star+t)$ under Assumption 4 by linearity and independence. The sign of $\mu(t)$ is stated as three cases. |
 | Corollary 15(c), the rest: $I^{(2)}_{ij}=4H^{(2)}_{ij}$ with equal fractions, $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}\le\mathrm{BC}_{ij}$, and the two-sided bound on $R_{1K}$ along the path $1,\dots,K$ | `overlapI2_eq`, `bhattacharyya_sq_le_overlapI2`, `overlapI2_le_bhattacharyya`, `path_resistance_two_sided` | `PathOverlap` | On a finite state space. The upper bound holds for any $\bar\iota$ that bounds the intrusions of the path's edges (the paper takes their maximum), and the two-sample overlaps along the path are assumed positive. The last sentence, on the number of draws, rests on the probabilistic Corollary 15(a) and is not formalized. |
 
-## In progress: Lemma F.2
+## Lemma F.2: first bound written, not yet compiled
 
-The file `Bennett` states the first bound of Lemma F.2, the Bennett-type inequality for reversible chains, on a finite state space $\Theta$ (`lemma_F2`): for $r\ge0$ with $(1-\gamma)e^{rM}<1$, which is the paper's $r<\log\{1/(1-\gamma)\}/M$, $\mathbb E_p\exp\{r\sum_{j\le k}u(X_j)\}\le\exp\{(k+1)\gamma\mathrm{Var}_p(u)\,\mathbb E\mathsf h_M(rL_\gamma)\}$, with the closed form of $\gamma\mathrm{Var}_p(u)\,\mathbb E\mathsf h_M(rL_\gamma)$. The structure `GapChain` assumes only the upper spectral gap, as the lemma does.
+The file `Bennett` states and proves the first bound of Lemma F.2, the Bennett-type inequality for reversible chains, on a finite state space $\Theta$ (`lemma_F2`): for $r\ge0$ with $(1-\gamma)e^{rM}<1$, which is the paper's $r<\log\{1/(1-\gamma)\}/M$, $\mathbb E_p\exp\{r\sum_{j\le k}u(X_j)\}\le\exp\{(k+1)\gamma\mathrm{Var}_p(u)\,\mathbb E\mathsf h_M(rL_\gamma)\}$, with the closed form of $\gamma\mathrm{Var}_p(u)\,\mathbb E\mathsf h_M(rL_\gamma)$. The structure `GapChain` assumes only the upper spectral gap, as the lemma does. The file contains no `sorry`; the proofs of Bennett's lemma (`mean_exp_le`) and of the key inequality (`key_ineq`) have not been compiled yet.
 
-**Proved:** the Markov property (`mgf_eq_ip`), the comparison with the lazy chain (`quad_P_le`), the Cauchy–Schwarz step (`ip_opT_le_z`), positivity and polarization (`abs_ip_opT_le`, `sq_opT_le`), the iteration (`ip_iter_le`) and the assembly (`lemma_F2`).
+**Proof.** The Markov property (`mgf_eq_ip`), the comparison with the lazy chain (`quad_P_le`), Cauchy–Schwarz with a positive weight (`ip_opT_le_z`), positivity and polarization (`abs_ip_opT_le`, `sq_opT_le`), and the iteration (`ip_iter_le`). Bennett's lemma comes from the pointwise bound `exp_le_bennett`, proved from the exponential series. The key inequality $\gamma\mathbb E_p[e^{ru}/\{z_0-(1-\gamma)e^{ru}\}]\le1$ expands each term as a geometric series of exponentials, applies Bennett's bound term by term (`geom_bennett`), and replaces the stochastic ordering of geometric laws by the closed-form inequality `geomA_anti`.
 
-**Not yet proved:** Bennett's lemma $\mathbb E_pe^{xu}\le1+\mathrm{Var}_p(u)\mathsf h_M(x)$ (`mean_exp_le`) and the key inequality $\gamma\mathbb E_p[e^{ru}/\{z_0-(1-\gamma)e^{ru}\}]\le1$ (`key_ineq`); the second bound of Lemma F.2, through $b(\gamma)$.
+**Not yet formalized:** the second bound of Lemma F.2, through $b(\gamma)$.
 
 ## Conventions
 
