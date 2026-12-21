@@ -204,7 +204,7 @@ lemma measurable_respT (h : TwoSample ν s₁ s₂ p g) (t : ℝ) : Measurable (
 
 /-- A density times a bounded measurable function is integrable. -/
 lemma integrable_mul_bdd {q u : Θ → ℝ} {C : ℝ} (hqi : Integrable q ν) (hqm : Measurable q)
-    (hum : Measurable u) (hC : 0 ≤ C) (hu : ∀ θ, |u θ| ≤ C) :
+    (hum : Measurable u) (_hC : 0 ≤ C) (hu : ∀ θ, |u θ| ≤ C) :
     Integrable (fun θ => q θ * u θ) ν := by
   refine (hqi.norm.const_mul C).mono (hqm.mul hum).aestronglyMeasurable
     (ae_of_all _ fun θ => ?_)
@@ -333,7 +333,7 @@ lemma jT_bounds (h : TwoSample ν s₁ s₂ p g) (t : ℝ) :
     rcases eq_or_lt_of_le (add_nonneg ha hb) with hm | hm
     · have hp : s₁ * p θ = 0 := by linarith
       have hg : s₂ * g θ = 0 := by linarith
-      simp only [hp, hg, zero_mul, mul_zero, zero_div, le_refl]
+      simp only [hp, hg, mul_zero, zero_div, le_refl]
     · have hD : 0 < s₁ * p θ + s₂ * Real.exp t * g θ := by
         rw [show s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) by ring]
         exact pos_add_exp_mul ha hb hm t
@@ -366,7 +366,7 @@ lemma jT_bounds (h : TwoSample ν s₁ s₂ p g) (t : ℝ) :
     rcases eq_or_lt_of_le (add_nonneg ha hb) with hm | hm
     · have hp : s₁ * p θ = 0 := by linarith
       have hg : s₂ * g θ = 0 := by linarith
-      simp only [hp, hg, zero_mul, mul_zero, zero_div, le_refl]
+      simp only [hp, hg, mul_zero, zero_div, le_refl]
     · have hD : 0 < s₁ * p θ + s₂ * Real.exp t * g θ := by
         rw [show s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) by ring]
         exact pos_add_exp_mul ha hb hm t
@@ -510,7 +510,6 @@ theorem abs_meanW_add_le (h : TwoSample ν s₁ s₂ p g) {N : ℝ} (hN : 0 ≤ 
           (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ)) ∂ν := by
         rw [← Real.norm_eq_abs]
         refine norm_integral_le_of_norm_le (hint0.const_mul _) (ae_of_all _ fun θ => ?_)
-        beta_reduce
         rw [Real.norm_eq_abs]
         exact hbound θ
     _ = overlap ν s₁ s₂ p g * (Real.exp |t| - 1 - |t|) := by
@@ -639,7 +638,7 @@ lemma cosh_bound_aux {a b r : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 < r) :
     have key : b * (r * b / (a + r * b) - 1) ^ 2 + a * (r * b / (a + r * b) - 0) ^ 2 =
         a * b * (a + r ^ 2 * b) / (a + r * b) ^ 2 := by
       rw [div_sub_one hDne, show r * b - (a + r * b) = -a by ring, neg_div, neg_sq, sub_zero,
-        div_pow, div_pow, mul_div_assoc', mul_div_assoc', div_add_div_same]
+        div_pow, div_pow, mul_div_assoc', mul_div_assoc', ← add_div]
       congr 1
       ring
     have key2 : (r + 2 + r⁻¹) / 4 * (a * b / (a + b)) =

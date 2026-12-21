@@ -249,14 +249,13 @@ theorem path_resistance_two_sided (hn : 0 < n) (hw : ∀ θ, 0 ≤ w θ) (hP : �
         simp only [min_eq_left ha, min_eq_left hb] at h'
         exact h')
       (fun i hi => by
-        beta_reduce
         rw [hjn i hi, hjn1 i hi]
         exact hpos ⟨i, hi⟩)
     refine h.trans (le_of_eq ?_)
     rw [Finset.sum_range]
     exact Finset.sum_congr rfl fun i _ => by
-      beta_reduce
-      rw [hjn i i.isLt, hjn1 i i.isLt] <;> rfl
+      rw [hjn i i.isLt, hjn1 i i.isLt]
+      rfl
   generalize ∑ i : Fin n, 1 / pathEdge s (overlapMat w s P) i = R at hlow hRlow hRup hup ⊢
   generalize ∑ i : Fin n, 1 / overlapI2 w P i.castSucc i.succ = S at hRlow hRup hS0 ⊢
   generalize pathOmega s (overlapMat w s P) = Ω at hlow hΩ ⊢
