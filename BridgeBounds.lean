@@ -11,3 +11,4 @@ public import BridgeBounds.Contrast
 public import BridgeBounds.Path
 public import BridgeBounds.ChiSquare
 public import BridgeBounds.EdgeOverlap
+public import BridgeBounds.CharFunction
