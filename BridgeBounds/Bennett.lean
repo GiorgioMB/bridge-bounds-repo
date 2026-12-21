@@ -294,8 +294,7 @@ lemma geom_bennett {γ x₀ r M y : ℝ} (hγ1 : γ ≤ 1) (hx0 : 0 < x₀) (hx1
     linear_combination (-(1 - ρ)⁻¹) * mul_inv_cancel₀ hq.ne'
   rw [div_eq_mul_inv]
   refine (hasSum_le (fun n => ?_) hf hg).trans (le_of_eq ?_)
-  · beta_reduce
-    have h := mul_le_mul_of_nonneg_left
+  · have h := mul_le_mul_of_nonneg_left
       (exp_le_bennett hM (mul_nonneg hr (by positivity : (0 : ℝ) ≤ (n : ℝ) + 1)) hy)
       (mul_nonneg hγx (pow_nonneg hρ0 n))
     have hpow : Real.exp (r * ((n : ℝ) + 1) * M) = Real.exp (r * M) ^ (n + 1) := by
