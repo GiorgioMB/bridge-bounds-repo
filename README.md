@@ -48,6 +48,7 @@ Every declaration listed below compiles: `lake build` checks it against the pinn
 | Corollary 15(b), lower bound for the path $1,\dots,K$: $R_{1K}\ge R_{\mathrm{path}}^2/(R_{\mathrm{path}}+\Omega)$ | `pathEdge`, `rpathFn`, `pathOmega` (definitions), `energy_rpathFn`, `path_lower_bound`; Dirichlet's principle `energy` (definition), `green`, `resistance_eq_energy`, `dirichlet`, `resistance_ge_of_test`, `resistance_ge_of_test'` | `Energy`, `Path` | The vertices are `Fin (n + 1)` in path order, so the paper's vertex $j$ is vertex $j-1$, and `rpathFn j` is the paper's $R_{\mathrm{path}}(j+1)$. |
 | Corollary 15(c), edge bounds: $(s_i+s_j)H^{(2)}_{ij}/(1+\iota_{ij})\le H_{ij}\le(s_i+s_j)H^{(2)}_{ij}$ | `pairMix`, `twoSampleOverlap`, `intrusion` (definitions), `edgeOverlap_eq`, `twoSampleOverlap_eq`, `edgeOverlap_le`, `edgeOverlap_ge`; pointwise step `div_mix_le_div_pair` | `EdgeOverlap`, `OverlapPointwise` | Finite $\Theta$. |
 | Corollary 15(c), $I^{(2)}_{ij}\le\mathrm{BC}_{ij}$ | `two_harmonic_le_sqrt` (pointwise) | `OverlapPointwise` | Only the pointwise inequality $2xy/(x+y)\le\sqrt{xy}$. |
+| Lemma F.3: the characteristic function of a reversible chain, with the eigenvalue $\lambda_\omega$, its simplicity, and parts (i)–(iii) | `lemma_F3` | `CharFunction` | On a finite state space $\Theta$. The constant is $C_\star=1000$; the bounds proved are smaller. |
 
 ## Not formalized
 
@@ -57,9 +58,9 @@ Every declaration listed below compiles: `lake build` checks it against the pinn
 - **Probabilistic results:** Theorem 5(b),(c), Corollary 6, Theorems 7 and 8, Proposition 9, Corollary 10, Theorems 13 and 14, Corollary 15(a), and Theorems 18, 19 and 20 (Markov chain draws).
 - **Appendix:** the results of the appendix, except where they are listed above.
 
-## Lemma F.3: written, not yet compiled
+## Lemma F.3: setting and proof
 
-The file `CharFunction` states and proves Lemma F.3, the characteristic function of a reversible chain, on a finite state space $\Theta$. The proof contains no `sorry`. It has not been compiled yet, so it is not in the table of formalized results.
+The file `CharFunction` states and proves Lemma F.3, the characteristic function of a reversible chain, on a finite state space $\Theta$.
 
 **Setting.**
 - `RevChain Θ` is Assumption 16 on $\Theta$: a stationary law $p>0$; a transition matrix $P$, reversible with respect to $p$; and spectral gaps $\gamma\in(0,1]$ and $\gamma_->0$.
@@ -82,6 +83,15 @@ The file `CharFunction` states and proves Lemma F.3, the characteristic function
 - `sigma2_nonneg` and `sigma2_add_vr_le` bound $\sigma_y^2$ through $\sigma_y^2=\Vert h\Vert^2-\Vert Ph\Vert^2$ with $h=\mathsf Fy^\circ$.
 
 The proof takes $C_\star=1000$; the bounds it proves are smaller.
+
+## Written, not yet compiled
+
+These files contain complete proofs without `sorry`, which have not yet been compiled.
+
+| Paper result | Lean declarations | File | Differences from the paper statement |
+|---|---|---|---|
+| Lemma C.1: the mean $\mu(t)$ and variance $v(t)$ of $W(c^\star+t)$ under independent sampling, parts (a)–(c) | `meanW_eq`, `meanW_sign`, `abs_meanW_bounds`, `abs_meanW_add_le`, `varW_zero`, `varW_le_cosh`, `varW_bounds` | `MeanVar` | $\mu$ and $v$ are defined by their closed forms $N(s_2\mathbb E_g[1-\pi_t]-s_1\mathbb E_p\pi_t)$ and $N(s_2\mathrm{Var}_g\pi_t+s_1\mathrm{Var}_p\pi_t)$, which are the mean and variance of $W(c^\star+t)$ under Assumption 4 by linearity and independence. The sign of $\mu(t)$ is stated as three cases. |
+| Corollary 15(c), the rest: $I^{(2)}_{ij}=4H^{(2)}_{ij}$ with equal fractions, $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}\le\mathrm{BC}_{ij}$, and the two-sided bound on $R_{1K}$ along the path $1,\dots,K$ | `overlapI2_eq`, `bhattacharyya_sq_le_overlapI2`, `overlapI2_le_bhattacharyya`, `path_resistance_two_sided` | `PathOverlap` | On a finite state space. The upper bound holds for any $\bar\iota$ that bounds the intrusions of the path's edges (the paper takes their maximum), and the two-sample overlaps along the path are assumed positive. The last sentence, on the number of draws, rests on the probabilistic Corollary 15(a) and is not formalized. |
 
 ## Conventions
 
