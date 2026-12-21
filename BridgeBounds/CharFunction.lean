@@ -31,9 +31,10 @@ Lemma F.3 of the paper on a finite state space `Θ`.
 ## Status
 
 The definitions and the statement are complete. Proved: the Markov property (`charFun_eq_bil`),
-`σ_P² ≥ 0` and `σ_P² + V ≤ 1/(2γ)`, with the facts about `P` and `𝔉` they use, and the deduction of
-`lemma_F3`. Not yet proved (`sorry`): `eig_exists`, `eig_simple`, `eig_cubic` and `decomposition`; their
-docstrings give the argument, which needs no complex analysis on a finite space.
+`σ_P² ≥ 0` and `σ_P² + V ≤ 1/(2γ)`, with the facts about `P` and `𝔉` they use, and the deduction
+of `lemma_F3`. Not yet proved (`sorry`): `eig_exists`, `eig_simple`, `eig_cubic` and
+`decomposition`. Their docstrings give the argument, which needs no complex analysis on a finite
+space.
 -/
 
 @[expose] public section
@@ -243,8 +244,10 @@ lemma pathSum (ω : ℝ) (k : ℕ) (g : Θ → ℂ) :
       ∑ θ, g θ * c.pathFn f ω k θ := by
   induction k generalizing g with
   | zero =>
-    simp only [pathWeight, Complex.ofReal_one, mul_one, Fin.prod_univ_one, pathFn]
-    exact Fintype.sum_equiv (Equiv.funUnique (Fin 1) Θ) _ _ (fun x => rfl)
+    rw [← (Fin.consEquiv fun _ => Θ).sum_comp, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun θ _ => ?_
+    rw [Fintype.sum_unique]
+    simp [pathWeight, pathFn, Fin.prod_univ_succ, Fin.consEquiv_apply]
   | succ k ih =>
     rw [← (Fin.consEquiv fun _ => Θ).sum_comp, Fintype.sum_prod_type]
     simp only [Fin.consEquiv_apply]
@@ -257,7 +260,7 @@ lemma pathSum (ω : ℝ) (k : ℕ) (g : Θ → ℂ) :
       simp only [pathWeight, Fin.cons_zero, Fin.cons_one, Fin.tail_cons, Fin.cons_succ]
       push_cast
       ring
-    · rw [← Finset.mul_sum, ih]
+    · rw [← Finset.mul_sum, ih (fun θ' => (c.P θ θ' : ℂ))]
       simp only [pathFn, Finset.mul_sum]
       exact Finset.sum_congr rfl fun θ' _ => by ring
 
@@ -319,7 +322,8 @@ def asympVar (y : Θ → ℝ) : ℝ := c.sigma2 (c.center y)
 /-- `(Id - P + Π) v = v - P v + E_p v`. -/
 lemma Amat_mulVec (v : Θ → ℝ) (θ : Θ) :
     Matrix.mulVec c.Amat v θ = v θ - c.opPr v θ + c.meanR v := by
-  simp [Amat, Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.mulVec, dotProduct, opPr, meanR]
+  simp [Amat, Matrix.mulVec, dotProduct, Matrix.one_apply, add_mul, sub_mul,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib, opPr, meanR]
 
 /-- `Id - P + Π` is injective: by the spectral gap, `v = P v` with `E_p v = 0` forces `v = 0`. -/
 lemma Amat_injective {v : Θ → ℝ} (hv : Matrix.mulVec c.Amat v = 0) : v = 0 := by
@@ -349,7 +353,7 @@ lemma Amat_injective {v : Θ → ℝ} (hv : Matrix.mulVec c.Amat v = 0) : v = 0 
     le_trans (Finset.single_le_sum (fun θ _ => hnn θ) (Finset.mem_univ θ)) h0
   have hp := c.p_pos θ
   have h2 : v θ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg (v θ)]) (sq_nonneg _)
-  show v θ = 0
+  change v θ = 0
   exact (pow_eq_zero_iff two_ne_zero).1 h2
 
 lemma isUnit_det_Amat : IsUnit c.Amat.det := by
@@ -449,7 +453,7 @@ theorem sigma2_add_vr_le (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) :
   have hcs : S ^ 2 ≤ c.vr f * H :=
     weighted_cauchy_schwarz Finset.univ c.p f h (fun θ _ => (c.p_pos θ).le)
   have key : c.γ * S ≤ c.vr f := by
-    rcases le_or_lt S 0 with h0 | h0
+    rcases le_or_gt S 0 with h0 | h0
     · nlinarith
     · have h1 : S * (c.γ * S) ≤ S * c.vr f := by
         calc S * (c.γ * S) = c.γ * S ^ 2 := by ring
