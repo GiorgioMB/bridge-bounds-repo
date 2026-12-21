@@ -22,7 +22,7 @@ lake exe cache get
 lake build
 ```
 
-`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. The repository contains no `sorry` and no `axiom`.
+`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. Apart from `CharFunction`, which is in progress (see below), the repository contains no `sorry` and no `axiom`.
 
 ## Formalized results
 
@@ -56,6 +56,35 @@ Every declaration listed below compiles: `lake build` checks it against the pinn
 - **Corollary 15(c):** the bound $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}$, the two-sided bound on $R_{1K}$ along a path, and the numbers of draws.
 - **Probabilistic results:** Theorem 5(b),(c), Corollary 6, Theorems 7 and 8, Proposition 9, Corollary 10, Theorems 13 and 14, Corollary 15(a), and Theorems 18, 19 and 20 (Markov chain draws).
 - **Appendix:** the results of the appendix, except where they are listed above.
+
+## In progress: Lemma F.3
+
+The file `CharFunction` states Lemma F.3, the characteristic function of a reversible chain, on a finite state space $\Theta$. It has not been compiled yet.
+
+**Setting.**
+- `RevChain Θ` is Assumption 16 on $\Theta$: a stationary law $p>0$; a transition matrix $P$, reversible with respect to $p$; and spectral gaps $\gamma\in(0,1]$ and $\gamma_->0$.
+- The gaps are stated as $(-1+\gamma_-)\Vert v\Vert^2\le\langle v,Pv\rangle\le(1-\gamma)\Vert v\Vert^2$ for real $v$ with $\mathbb E_pv=0$. For the $p$-self-adjoint $P$, this is the paper's $\mathrm{spec}(P|L^2_0)\subset[-1+\gamma_-,1-\gamma]$.
+- `γs` is $\gamma_*=\min(\gamma,\gamma_-)$.
+
+**Objects.**
+- `twist (center y) (ω * I)` is $\chi_\omega=e^{i\omega y^\circ/2}$, and `opK (center y) (ω * I)` is $\mathsf K_\omega$ (`opKLin` is the same operator as a linear map).
+- `charFun (center y) ω k` is $\mathbb E_p\exp\{i\omega\sum_{j=1}^ny^\circ(X_j)\}$ with $n=k+1$, written as a sum over paths of the chain started from $p$.
+- `var y` is $V_y$, and `asympVar y` is $\sigma_y^2=\langle y^\circ,(2\mathsf F-\mathrm{Id})y^\circ\rangle$ with $\mathsf F=(\mathrm{Id}-P+\Pi)^{-1}$. That this formula equals the asymptotic variance is not formalized.
+
+**Statement.** `lemma_F3` states the lemma: there is an absolute constant $C_\star\ge1$ (the proof takes $C_\star=1000$) such that, for $|\omega|\le\gamma_*/16$, $\mathsf K_\omega$ has a single eigenvalue within $\gamma/2$ of one, it is simple (its generalized eigenspace has dimension one), and the characteristic function decomposes with bounds (i), (ii) and (iii).
+
+**Proved.**
+- the deduction of `lemma_F3` from the lemmas below;
+- `meanR_mem_Icc`, `center_isCenteredUnit`, `var_le_quarter`;
+- the linearity of `opKLin`.
+
+**Not yet proved (`sorry`).** Each of these carries the paper's argument in its docstring:
+- `charFun_eq_bil`, the Markov property;
+- `sigma2_nonneg` and `sigma2_add_vr_le`;
+- `eig_spec`: the eigenvalue near one, its holomorphy and its second-order term;
+- `eig_cubic`: part (i);
+- `eig_unique_half` and `eig_simple`;
+- `decomposition`: parts (ii) and (iii).
 
 ## Conventions
 
