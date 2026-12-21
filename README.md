@@ -6,7 +6,7 @@ A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensiona
 
 ## Paper version
 
-The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `38c8755d8e8850baebac49bb75e398ac5fc340742e59a3db019dc7e2d22a72bf`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
+The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `c56e4b08af32da4a1b6b05dbb6d68334cbd05ad18c2bc2311355f38d1530361d`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
 
 ## Building
 
@@ -47,14 +47,21 @@ Every declaration listed below compiles: `lake build` checks it against the pinn
 | Corollary 15(b), upper bound: $R_{kl}\le\sum_{i=1}^rH_{j_{i-1}j_i}^{-1}$ for every path $k=j_0,\dots,j_r=l$ in the overlap graph | `series_bound` | `Energy` | The path has no repeated vertex and positive edge overlaps, which is what a path in the overlap graph means. |
 | Corollary 15(b), lower bound for the path $1,\dots,K$: $R_{1K}\ge R_{\mathrm{path}}^2/(R_{\mathrm{path}}+\Omega)$ | `pathEdge`, `rpathFn`, `pathOmega` (definitions), `energy_rpathFn`, `path_lower_bound`; Dirichlet's principle `energy` (definition), `green`, `resistance_eq_energy`, `dirichlet`, `resistance_ge_of_test`, `resistance_ge_of_test'` | `Energy`, `Path` | The vertices are `Fin (n + 1)` in path order, so the paper's vertex $j$ is vertex $j-1$, and `rpathFn j` is the paper's $R_{\mathrm{path}}(j+1)$. |
 | Corollary 15(c), edge bounds: $(s_i+s_j)H^{(2)}_{ij}/(1+\iota_{ij})\le H_{ij}\le(s_i+s_j)H^{(2)}_{ij}$ | `pairMix`, `twoSampleOverlap`, `intrusion` (definitions), `edgeOverlap_eq`, `twoSampleOverlap_eq`, `edgeOverlap_le`, `edgeOverlap_ge`; pointwise step `div_mix_le_div_pair` | `EdgeOverlap`, `OverlapPointwise` | Finite $\Theta$. |
-| Corollary 15(c), $I^{(2)}_{ij}\le\mathrm{BC}_{ij}$ | `two_harmonic_le_sqrt` (pointwise) | `OverlapPointwise` | Only the pointwise inequality $2xy/(x+y)\le\sqrt{xy}$. |
 | Lemma F.3: the characteristic function of a reversible chain, with the eigenvalue $\lambda_\omega$, its simplicity, and parts (i)–(iii) | `lemma_F3` | `CharFunction` | On a finite state space $\Theta$. The constant is $C_\star=1000$; the bounds proved are smaller. |
+| Lemma F.2, first bound: the Bennett-type inequality for reversible chains | `lemma_F2` | `Bennett` | On a finite state space, with only the upper spectral gap (`GapChain`). Stated as $\mathbb E_p\exp\{r\sum_ju(X_j)\}\le\exp\{\cdot\}$, which is equivalent to the paper's bound on the logarithm. The range of $r$ is written $(1-\gamma)e^{rM}<1$: this is the paper's $r<\log\{1/(1-\gamma)\}/M$, and it also covers $\gamma=1$. |
+
+## Why these results
+
+Reader attention is finite, so a result should be easy to verify without being burdensome to read. The formalization therefore covers the paper's main results that current tools allow, and only those: formalizing an immediate corollary costs effort and serves no reader. The probabilistic theorems for Markov chains rest on tools that Mathlib lacks, so for them the formalization covers their two non-routine deterministic steps, Lemmas F.2 and F.3.
+
+By the same rule, two files that were written and compiled were later removed: `MeanVar.lean`, for Lemma C.1, a direct computation, and `PathOverlap.lean`, for the remaining claims of Corollary 15(c), which combine Corollary 15(b) with the edge bounds. Both are in the history of this repository; commit `00d6bb0` is the last that contains them.
 
 ## Not formalized
 
 - **Lemma 1:** parts (a) and (d), the formula for $W'$ in (b), and the claim about eq. (1) in (c).
 - **Lemma 3(e):** the asymptotic variance.
-- **Corollary 15(c):** the bound $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}$, the two-sided bound on $R_{1K}$ along a path, and the numbers of draws.
+- **Corollary 15(c):** the bounds $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}\le\mathrm{BC}_{ij}$, the two-sided bound on $R_{1K}$ along a path, and the numbers of draws.
+- **Lemma C.1**, and the second bound of **Lemma F.2**, through $b(\gamma)$.
 - **Probabilistic results:** Theorem 5(b),(c), Corollary 6, Theorems 7 and 8, Proposition 9, Corollary 10, Theorems 13 and 14, Corollary 15(a), and Theorems 18, 19 and 20 (Markov chain draws).
 - **Appendix:** the results of the appendix, except where they are listed above.
 
@@ -84,22 +91,11 @@ The file `CharFunction` states and proves Lemma F.3, the characteristic function
 
 The proof takes $C_\star=1000$; the bounds it proves are smaller.
 
-## Written, not yet compiled
+## Lemma F.2: setting and proof
 
-These files contain complete proofs without `sorry`, which have not yet been compiled.
-
-| Paper result | Lean declarations | File | Differences from the paper statement |
-|---|---|---|---|
-| Lemma C.1: the mean $\mu(t)$ and variance $v(t)$ of $W(c^\star+t)$ under independent sampling, parts (a)–(c) | `meanW_eq`, `meanW_sign`, `abs_meanW_bounds`, `abs_meanW_add_le`, `varW_zero`, `varW_le_cosh`, `varW_bounds` | `MeanVar` | $\mu$ and $v$ are defined by their closed forms $N(s_2\mathbb E_g[1-\pi_t]-s_1\mathbb E_p\pi_t)$ and $N(s_2\mathrm{Var}_g\pi_t+s_1\mathrm{Var}_p\pi_t)$, which are the mean and variance of $W(c^\star+t)$ under Assumption 4 by linearity and independence. The sign of $\mu(t)$ is stated as three cases. |
-| Corollary 15(c), the rest: $I^{(2)}_{ij}=4H^{(2)}_{ij}$ with equal fractions, $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}\le\mathrm{BC}_{ij}$, and the two-sided bound on $R_{1K}$ along the path $1,\dots,K$ | `overlapI2_eq`, `bhattacharyya_sq_le_overlapI2`, `overlapI2_le_bhattacharyya`, `path_resistance_two_sided` | `PathOverlap` | On a finite state space. The upper bound holds for any $\bar\iota$ that bounds the intrusions of the path's edges (the paper takes their maximum), and the two-sample overlaps along the path are assumed positive. The last sentence, on the number of draws, rests on the probabilistic Corollary 15(a) and is not formalized. |
-
-## Lemma F.2: first bound written, not yet compiled
-
-The file `Bennett` states and proves the first bound of Lemma F.2, the Bennett-type inequality for reversible chains, on a finite state space $\Theta$ (`lemma_F2`): for $r\ge0$ with $(1-\gamma)e^{rM}<1$, which is the paper's $r<\log\{1/(1-\gamma)\}/M$, $\mathbb E_p\exp\{r\sum_{j\le k}u(X_j)\}\le\exp\{(k+1)\gamma\mathrm{Var}_p(u)\,\mathbb E\mathsf h_M(rL_\gamma)\}$, with the closed form of $\gamma\mathrm{Var}_p(u)\,\mathbb E\mathsf h_M(rL_\gamma)$. The structure `GapChain` assumes only the upper spectral gap, as the lemma does. The file contains no `sorry`; the proofs of Bennett's lemma (`mean_exp_le`) and of the key inequality (`key_ineq`) have not been compiled yet.
+The file `Bennett` states and proves the first bound of Lemma F.2, the Bennett-type inequality for reversible chains, on a finite state space $\Theta$. The structure `GapChain` assumes only the upper spectral gap, as the lemma does.
 
 **Proof.** The Markov property (`mgf_eq_ip`), the comparison with the lazy chain (`quad_P_le`), Cauchy–Schwarz with a positive weight (`ip_opT_le_z`), positivity and polarization (`abs_ip_opT_le`, `sq_opT_le`), and the iteration (`ip_iter_le`). Bennett's lemma comes from the pointwise bound `exp_le_bennett`, proved from the exponential series. The key inequality $\gamma\mathbb E_p[e^{ru}/\{z_0-(1-\gamma)e^{ru}\}]\le1$ expands each term as a geometric series of exponentials, applies Bennett's bound term by term (`geom_bennett`), and replaces the stochastic ordering of geometric laws by the closed-form inequality `geomA_anti`.
-
-**Not yet formalized:** the second bound of Lemma F.2, through $b(\gamma)$.
 
 ## Conventions
 
