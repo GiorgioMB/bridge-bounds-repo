@@ -77,11 +77,11 @@ The file `CharFunction` states Lemma F.3, the characteristic function of a rever
 - the deduction of `lemma_F3` from the lemmas below;
 - `charFun_eq_bil`, the Markov property;
 - `sigma2_nonneg` and `sigma2_add_vr_le`, through $\sigma_y^2=\Vert h\Vert^2-\Vert Ph\Vert^2$ with $h=\mathsf Fy^\circ$;
-- the facts about $P$ and $\mathsf F$ that these use: stationarity, self-adjointness and contraction of $P$, and invertibility of $\mathrm{Id}-P+\Pi$;
+- `eig_props`: $\mathsf K_\omega$ has an eigenvalue $\lambda_\omega$ with $|\lambda_\omega-1|\le\gamma/4$, and it is the only eigenvalue within $\gamma/2$ of one. The eigenvalue is the fixed point of a contraction on the disk $|\mu-1|\le\gamma/4$ (`ContractingWith`); the solutions of the block equations on centred functions exist by coercivity (`coercive`) and finite dimension.
+- the weighted space $L^2(p)$ of complex functions (`ip`, `nrm`, Cauchy–Schwarz, the triangle inequality, centring) and the bounds $\Vert Pu\Vert\le\Vert u\Vert$, $\mathrm{Re}\langle x,Px\rangle\le(1-\gamma)\Vert x\Vert^2$ for centred $x$, and $\Vert(\mathsf K_\omega-P)u\Vert\le2|\omega|\Vert u\Vert$;
 - `meanR_mem_Icc`, `center_isCenteredUnit`, `var_le_quarter`, and the linearity of `opKLin`.
 
 **Not yet proved (`sorry`).** Each docstring carries the argument, which needs no complex analysis on a finite space:
-- `eig_exists`: the eigenvalue near one, its bound, and uniqueness within $\gamma/2$;
 - `eig_cubic`: part (i);
 - `eig_simple`;
 - `decomposition`: parts (ii) and (iii).
