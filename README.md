@@ -6,7 +6,7 @@ A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensiona
 
 ## Paper version
 
-The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `64fddc02a86943e61be78bdff02fe626ba91a22b2fabcf77e5ddae3c24870173`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
+The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `08ad036883eedcaf04ccbdaf5308e46e1af0164ddc1d0d0c4f36d0cbf5ef8c08`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
 
 ## Building
 
@@ -75,15 +75,15 @@ The file `CharFunction` states Lemma F.3, the characteristic function of a rever
 
 **Proved.**
 - the deduction of `lemma_F3` from the lemmas below;
-- `meanR_mem_Icc`, `center_isCenteredUnit`, `var_le_quarter`;
-- the linearity of `opKLin`.
-
-**Not yet proved (`sorry`).** Each of these carries the paper's argument in its docstring:
 - `charFun_eq_bil`, the Markov property;
-- `sigma2_nonneg` and `sigma2_add_vr_le`;
-- `eig_spec`: the eigenvalue near one, its holomorphy and its second-order term;
+- `sigma2_nonneg` and `sigma2_add_vr_le`, through $\sigma_y^2=\Vert h\Vert^2-\Vert Ph\Vert^2$ with $h=\mathsf Fy^\circ$;
+- the facts about $P$ and $\mathsf F$ that these use: stationarity, self-adjointness and contraction of $P$, and invertibility of $\mathrm{Id}-P+\Pi$;
+- `meanR_mem_Icc`, `center_isCenteredUnit`, `var_le_quarter`, and the linearity of `opKLin`.
+
+**Not yet proved (`sorry`).** Each docstring carries the argument, which needs no complex analysis on a finite space:
+- `eig_exists`: the eigenvalue near one, its bound, and uniqueness within $\gamma/2$;
 - `eig_cubic`: part (i);
-- `eig_unique_half` and `eig_simple`;
+- `eig_simple`;
 - `decomposition`: parts (ii) and (iii).
 
 ## Conventions
