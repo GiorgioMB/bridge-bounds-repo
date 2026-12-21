@@ -6,7 +6,7 @@ A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensiona
 
 ## Paper version
 
-The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `08ad036883eedcaf04ccbdaf5308e46e1af0164ddc1d0d0c4f36d0cbf5ef8c08`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
+The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `38c8755d8e8850baebac49bb75e398ac5fc340742e59a3db019dc7e2d22a72bf`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
 
 ## Building
 
