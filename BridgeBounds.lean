@@ -14,3 +14,4 @@ public import BridgeBounds.ChiSquare
 public import BridgeBounds.EdgeOverlap
 public import BridgeBounds.PathOverlap
 public import BridgeBounds.CharFunction
+public import BridgeBounds.Bennett
