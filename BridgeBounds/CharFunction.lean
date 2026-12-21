@@ -1627,7 +1627,7 @@ theorem eig_simple (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
           c.bil (c.phi f hf hV hω) (c.phi f hf hV hω)) • c.phi f hf hV hω) = 0 := by
         rw [c.bil_sub_right, c.bil_smul_right, div_mul_cancel₀ _ hne, sub_self]
       rcases Nat.eq_zero_or_pos k with h0 | hpos
-      · rw [h0, pow_zero, Module.End.one_apply] at hk
+      · rw [h0, pow_zero, one_apply_eq_self] at hk
         exact ⟨0, by rw [hk, zero_smul]⟩
       · refine ⟨c.bil (c.phi f hf hV hω) m / c.bil (c.phi f hf hV hω) (c.phi f hf hV hω), ?_⟩
         have hmw : ((c.opKLin f (ω * I) - c.eig f hf hV hω • 1) ^ k)
@@ -2582,7 +2582,9 @@ theorem eig_cubic (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
     abel
   have hbil_d : c.bil (c.kc f ω) (c.psi f hf hV hω - ψ0) =
       c.bil (ψ0 + ze) ((c.psi f hf hV hω - ψ0) - c.opP (c.psi f hf hV hω - ψ0)) := by
-    rw [hkcz, c.bil_sub_left, c.bil_sub_right, ← c.bil_opP_symm]
+    rw [hkcz, c.bil_sub_left, c.bil_sub_right, ← c.bil_opP_symm,
+      c.bil_sub_right (ψ0 + ze) (c.psi f hf hV hω - ψ0) (c.opP (c.psi f hf hV hω - ψ0)),
+      c.bil_sub_right (ψ0 + ze) (c.psi f hf hV hω) ψ0]
   have hbil_0 : c.bil (c.kc f ω) ψ0 =
       -((ω ^ 2 / 4 * ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) : ℝ) : ℂ) +
         c.bil e ψ0 := by
@@ -2659,7 +2661,7 @@ theorem eig_cubic (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
     linarith
   -- Step 9: the arithmetic
   rw [hmain]
-  refine (norm_add_le _ _).trans ((add_le_add_right (norm_add_le _ _) _).trans ?_)
+  refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans ?_)
   have h1 := c.norm_bil_le e ψ0
   have h2 := c.norm_bil_le (ψ0 + ze) ((c.psi f hf hV hω - ψ0) - c.opP (c.psi f hf hV hω - ψ0))
   have hX0 : 0 ≤ c.nrm x0c := c.nrm_nonneg _
