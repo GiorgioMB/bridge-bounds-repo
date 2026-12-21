@@ -290,6 +290,7 @@ lemma geom_bennett {γ x₀ r M y : ℝ} (hγ1 : γ ≤ 1) (hx0 : 0 < x₀) (hx1
   have hg := (hP0.mul_left (γ * x₀)).add ((hP1.mul_left (γ * x₀ * r * y)).add
     ((hPE.sub (hP0.add (hP1.mul_left (r * M)))).mul_left (γ * x₀ * y ^ 2 / M ^ 2)))
   have hval : ρ / (1 - ρ) ^ 2 + (1 - ρ)⁻¹ = ((1 - ρ)⁻¹) ^ 2 := by
+    rw [div_eq_mul_inv, ← inv_pow]
     linear_combination (-(1 - ρ)⁻¹) * mul_inv_cancel₀ hq.ne'
   rw [div_eq_mul_inv]
   refine (hasSum_le (fun n => ?_) hf hg).trans (le_of_eq ?_)
@@ -599,6 +600,15 @@ lemma ip_iter_le {u : Θ → ℝ} {r z : ℝ} (hz : 0 ≤ z)
 
 /-! ### The analytic facts -/
 
+lemma var_nonneg (u : Θ → ℝ) : 0 ≤ c.var u := by
+  have hcs := weighted_cs Finset.univ c.p (fun _ => 1) u (fun _ => 1) (fun θ => (c.p_pos θ).le)
+    (fun _ => one_pos)
+  simp only [one_pow, mul_one, div_one] at hcs
+  rw [c.p_sum, one_mul] at hcs
+  unfold var mean
+  linarith
+
+
 /-- Bennett's lemma: `E_p e^{xu} ≤ 1 + Var_p(u) 𝗁_M(x)` for `x ≥ 0`, `E_p u = 0` and `u ≤ M`. -/
 lemma mean_exp_le {u : Θ → ℝ} {M x : ℝ} (hM : 0 < M) (hu0 : c.mean u = 0)
     (huM : ∀ θ, u θ ≤ M) (hx : 0 ≤ x) :
@@ -705,14 +715,6 @@ lemma key_ineq {u : Θ → ℝ} {M r : ℝ} (hM : 0 < M) (hu0 : c.mean u = 0) (h
     _ ≤ 1 := hfinal
 
 /-! ### Lemma F.2 -/
-
-lemma var_nonneg (u : Θ → ℝ) : 0 ≤ c.var u := by
-  have hcs := weighted_cs Finset.univ c.p (fun _ => 1) u (fun _ => 1) (fun θ => (c.p_pos θ).le)
-    (fun _ => one_pos)
-  simp only [one_pow, mul_one, div_one] at hcs
-  rw [c.p_sum, one_mul] at hcs
-  unfold var mean
-  linarith
 
 /-- Lemma F.2, first bound: for `r ≥ 0` with `(1 - γ) e^{rM} < 1`,
 `E_p exp(r ∑_{j ≤ k} u(X_j)) ≤ exp((k + 1) γ Var_p(u) E 𝗁_M(r L_γ))`. -/
