@@ -2138,6 +2138,202 @@ lemma kc_decomp (hf0 : c.meanR f = 0) (ω : ℝ) :
   rw [c.cen_add, c.cen_add, hcχ, hcPχ, ← hjg]
   abel
 
+/-- The expansion of `E_p[𝖪_ω 1]`: `E_p[𝖪_ω 1] - 1 + (ω²/4)(V + ⟨f, P f⟩)` is of order
+`|ω|³ V`. -/
+lemma norm_ka_expansion_le (hf : c.IsCenteredUnit f) {ω : ℝ} (hω116 : |ω| ≤ 1 / 16) :
+    ‖c.ka f ω - 1 + (((ω ^ 2 / 4) * (c.vr f + ∑ θ, c.p θ * f θ * c.opPr f θ) : ℝ) : ℂ)‖ ≤
+      1 / 2 * (|ω| ^ 3 * c.vr f) := by
+  have hω0 := abs_nonneg ω
+  have hω1 : |ω| ≤ 1 := by linarith
+  have hV0 : 0 ≤ c.vr f := Finset.sum_nonneg fun θ _ => mul_nonneg (c.p_pos θ).le (sq_nonneg _)
+  have hvsq : Real.sqrt (c.vr f) ^ 2 = c.vr f := Real.sq_sqrt hV0
+  have hωsq : |ω| ^ 2 = ω ^ 2 := sq_abs ω
+  have hr2 : c.nrm (r2 f ω) ≤ ω ^ 2 / 4 * Real.sqrt (c.vr f) :=
+    c.nrm_le_of_le_abs f (by positivity) (fun θ => norm_r2_le f hf.1 hω1 θ)
+  have hmeanχ : 2 * c.meanC (chit f ω) + ((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ) =
+      2 * c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ)) := by
+    have e1 : c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ)) =
+        c.meanC (r2 f ω) + ((ω ^ 2 / 8 * c.vr f : ℝ) : ℂ) := by
+      unfold meanC vr
+      push_cast
+      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun θ _ => by ring
+    rw [chit_eq, c.meanC_add, c.meanC_jf f hf.2, zero_add, e1]
+    push_cast
+    ring
+  have hjj : c.bil (jf f ω) (c.opP (jf f ω)) =
+      -((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ) := by
+    rw [jf_eq_smul, c.opP_smul, c.bil_smul_left, c.bil_smul_right, c.opP_ofReal, c.bil_ofReal]
+    simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
+      Complex.ofReal_ofNat]
+    linear_combination
+      ((ω : ℂ) ^ 2 / 4 * ((∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ)) * Complex.I_sq
+  have hbilχ : c.bil (chit f ω) (c.opP (chit f ω)) +
+      ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ) =
+      c.bil (jf f ω) (c.opP (r2 f ω)) + c.bil (r2 f ω) (c.opP (jf f ω)) +
+        c.bil (r2 f ω) (c.opP (r2 f ω)) := by
+    rw [chit_eq, c.opP_add, c.bil_add_left, c.bil_add_right, c.bil_add_right, hjj]
+    ring
+  have hsplit : (((ω ^ 2 / 4) * (c.vr f + ∑ θ, c.p θ * f θ * c.opPr f θ) : ℝ) : ℂ) =
+      ((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ) + ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ) := by
+    rw [← Complex.ofReal_add]; congr 1; ring
+  rw [c.ka_sub_one_eq f ω, hsplit,
+    show 2 * c.meanC (chit f ω) + c.bil (chit f ω) (c.opP (chit f ω)) +
+        (((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ) + ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ)) =
+        (2 * c.meanC (chit f ω) + ((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ)) +
+          (c.bil (chit f ω) (c.opP (chit f ω)) +
+            ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ)) by ring,
+    hmeanχ, hbilχ]
+  -- the four remainders
+  have hm3 : ‖c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ))‖ ≤
+      |ω| ^ 3 / 36 * c.vr f := by
+    refine (c.norm_meanC_le_sum _).trans ?_
+    unfold vr
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun θ _ => by
+      have := norm_r3_le f hf.1 hω1 θ
+      have hp := (c.p_pos θ).le
+      linarith only [mul_le_mul_of_nonneg_left this hp]
+  have hnj := c.nrm_jf f ω
+  have hA := (c.norm_bil_le (jf f ω) (c.opP (r2 f ω))).trans
+    (mul_le_mul_of_nonneg_left (c.nrm_opP_le _) (c.nrm_nonneg _))
+  have hB := (c.norm_bil_le (r2 f ω) (c.opP (jf f ω))).trans
+    (mul_le_mul_of_nonneg_left (c.nrm_opP_le _) (c.nrm_nonneg _))
+  have hC := (c.norm_bil_le (r2 f ω) (c.opP (r2 f ω))).trans
+    (mul_le_mul_of_nonneg_left (c.nrm_opP_le _) (c.nrm_nonneg _))
+  have hnr0 := c.nrm_nonneg (r2 f ω)
+  have hjr : c.nrm (jf f ω) * c.nrm (r2 f ω) ≤ |ω| / 2 * Real.sqrt (c.vr f) *
+      (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := by
+    rw [hnj]; exact mul_le_mul_of_nonneg_left hr2 (by positivity)
+  have hrr : c.nrm (r2 f ω) * c.nrm (r2 f ω) ≤ (ω ^ 2 / 4 * Real.sqrt (c.vr f)) *
+      (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := mul_le_mul hr2 hr2 hnr0 (by positivity)
+  have hω3 : |ω| ^ 3 = |ω| * ω ^ 2 := by rw [← hωsq]; ring
+  have hω4 : ω ^ 2 * ω ^ 2 ≤ |ω| ^ 3 / 16 := by
+    rw [← hωsq]
+    nlinarith only [mul_nonneg (pow_nonneg hω0 3) (sub_nonneg.2 hω116), hω0]
+  calc ‖2 * c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ)) +
+        (c.bil (jf f ω) (c.opP (r2 f ω)) + c.bil (r2 f ω) (c.opP (jf f ω)) +
+          c.bil (r2 f ω) (c.opP (r2 f ω)))‖
+      ≤ 2 * ‖c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ))‖ +
+          (‖c.bil (jf f ω) (c.opP (r2 f ω))‖ + ‖c.bil (r2 f ω) (c.opP (jf f ω))‖ +
+            ‖c.bil (r2 f ω) (c.opP (r2 f ω))‖) := by
+        refine (norm_add_le _ _).trans ?_
+        rw [norm_mul, show ‖(2 : ℂ)‖ = 2 by norm_num]
+        have := norm_add_le (c.bil (jf f ω) (c.opP (r2 f ω)) + c.bil (r2 f ω) (c.opP (jf f ω)))
+          (c.bil (r2 f ω) (c.opP (r2 f ω)))
+        have := norm_add_le (c.bil (jf f ω) (c.opP (r2 f ω))) (c.bil (r2 f ω) (c.opP (jf f ω)))
+        linarith
+    _ ≤ 1 / 2 * (|ω| ^ 3 * c.vr f) := by
+        have hjr' : c.nrm (jf f ω) * c.nrm (r2 f ω) ≤ |ω| ^ 3 / 8 * c.vr f := by
+          calc c.nrm (jf f ω) * c.nrm (r2 f ω)
+              ≤ |ω| / 2 * Real.sqrt (c.vr f) * (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := hjr
+            _ = |ω| * ω ^ 2 / 8 * Real.sqrt (c.vr f) ^ 2 := by ring
+            _ = |ω| ^ 3 / 8 * c.vr f := by rw [hvsq, hω3]
+        have hrr' : c.nrm (r2 f ω) * c.nrm (r2 f ω) ≤ |ω| ^ 3 / 256 * c.vr f := by
+          calc c.nrm (r2 f ω) * c.nrm (r2 f ω)
+              ≤ (ω ^ 2 / 4 * Real.sqrt (c.vr f)) * (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := hrr
+            _ = ω ^ 2 * ω ^ 2 / 16 * Real.sqrt (c.vr f) ^ 2 := by ring
+            _ = ω ^ 2 * ω ^ 2 / 16 * c.vr f := by rw [hvsq]
+            _ ≤ |ω| ^ 3 / 256 * c.vr f := by
+                linarith only [mul_le_mul_of_nonneg_right hω4 hV0]
+        have hrj : c.nrm (r2 f ω) * c.nrm (jf f ω) ≤ |ω| ^ 3 / 8 * c.vr f := by
+          rw [mul_comm]; exact hjr'
+        linarith only [hm3, hA, hB, hC, hjr', hrj, hrr', mul_nonneg (pow_nonneg hω0 3) hV0]
+
+/-- `‖č - (iω/2) g‖ ≤ (3/2) ω² V^{1/2}`. -/
+lemma nrm_kc_sub_gc_le (hf : c.IsCenteredUnit f) {ω : ℝ} (hω1 : |ω| ≤ 1) :
+    c.nrm (c.kc f ω - ((ω : ℂ) * I / 2) • c.gc f) ≤ 3 / 2 * (ω ^ 2 * Real.sqrt (c.vr f)) := by
+  have hω0 := abs_nonneg ω
+  have hωsq : |ω| ^ 2 = ω ^ 2 := sq_abs ω
+  have hχb : ∀ θ, ‖chit f ω θ‖ ≤ |ω| := fun θ =>
+    (norm_twist_sub_one hf.1 hω1 θ).trans (mul_le_of_le_one_right hω0 (hf.1 θ))
+  have hr2 : c.nrm (r2 f ω) ≤ ω ^ 2 / 4 * Real.sqrt (c.vr f) :=
+    c.nrm_le_of_le_abs f (by positivity) (fun θ => norm_r2_le f hf.1 hω1 θ)
+  have hnχ : c.nrm (chit f ω) ≤ |ω| * Real.sqrt (c.vr f) := c.nrm_twist_sub_one_le hf.1 hω1
+  have he' : c.kc f ω - ((ω : ℂ) * I / 2) • c.gc f = c.cen (r2 f ω) + c.cen (c.opP (r2 f ω)) +
+      c.cen (fun θ => chit f ω θ * c.opP (chit f ω) θ) := by
+    rw [c.kc_decomp f hf.2 ω]; abel
+  rw [he']
+  have h1 := c.nrm_add_le (c.cen (r2 f ω) + c.cen (c.opP (r2 f ω)))
+    (c.cen (fun θ => chit f ω θ * c.opP (chit f ω) θ))
+  have h2 := c.nrm_add_le (c.cen (r2 f ω)) (c.cen (c.opP (r2 f ω)))
+  have h3 := (c.nrm_cen_le (r2 f ω)).trans hr2
+  have h4 := ((c.nrm_cen_le _).trans (c.nrm_opP_le (r2 f ω))).trans hr2
+  have h5 : c.nrm (c.cen (fun θ => chit f ω θ * c.opP (chit f ω) θ)) ≤
+      |ω| * (|ω| * Real.sqrt (c.vr f)) := by
+    refine (c.nrm_cen_le _).trans ((c.nrm_mul_le hχb hω0 _).trans ?_)
+    exact mul_le_mul_of_nonneg_left ((c.nrm_opP_le _).trans hnχ) hω0
+  have hω2 : |ω| * (|ω| * Real.sqrt (c.vr f)) = ω ^ 2 * Real.sqrt (c.vr f) := by
+    rw [← mul_assoc, ← sq, hωsq]
+  linarith
+
+/-- The arithmetic at the end of the proof of part (i), with `a = |ω|`, `v = V^{1/2}`,
+`X = ‖x₀‖`, and the norms `Ne`, `N0`, `Nz`, `Nr`, `Np` of `e`, `ψ₀`, `z`, `r`, `ψ`. -/
+lemma cubic_arith {γ a ω V v S X Ne N0 Nz Nr Np A Be Bz : ℝ}
+    (hγ : 0 < γ) (hγ1 : γ ≤ 1) (ha0 : 0 ≤ a) (ha : a ≤ γ / 16) (hV0 : 0 ≤ V) (hv0 : 0 ≤ v)
+    (hvsq : v ^ 2 = V) (hS0 : 0 ≤ S) (hX0 : 0 ≤ X) (hNe0 : 0 ≤ Ne) (hNr0 : 0 ≤ Nr)
+    (hA : A ≤ 1 / 2 * (a ^ 3 * V)) (hBe : Be ≤ Ne * N0) (hBz : Bz ≤ Nz * Nr)
+    (hN0 : N0 = a / 2 * X) (hNz : Nz ≤ N0 + Ne / γ) (hNp : Np ≤ 2 * N0 + 2 * (Ne / γ))
+    (hNr : Nr ≤ 22 / 5 * a * Np + Ne) (hne : Ne ≤ 3 / 2 * (ω ^ 2 * v))
+    (hX2 : γ * X ^ 2 ≤ 2 * S) (hωsq : a ^ 2 = ω ^ 2) :
+    A + Be + Bz ≤ 1000 * (S + V) * a ^ 3 / γ := by
+  have hu0 : 0 ≤ a / γ := div_nonneg ha0 hγ.le
+  have hu1 : a / γ ≤ 1 / 16 := by rw [div_le_iff₀ hγ]; linarith
+  have hωu : ω ^ 2 = a * (a / γ * γ) := by rw [div_mul_cancel₀ _ hγ.ne', ← hωsq]; ring
+  have hEγ : Ne / γ ≤ 3 / 2 * (a * v * (a / γ)) := by
+    rw [div_le_iff₀ hγ]
+    have h := hne
+    rw [hωu] at h
+    have e1 : 3 / 2 * (a * v * (a / γ)) * γ = 3 / 2 * (a * (a / γ * γ) * v) := by ring
+    rw [e1]
+    exact h
+  have hT0 : 0 ≤ S / γ := div_nonneg hS0 hγ.le
+  have hXT : X ^ 2 ≤ 2 * (S / γ) := by
+    rw [show 2 * (S / γ) = 2 * S / γ by ring, le_div_iff₀ hγ]
+    linarith
+  have htarget : 1000 * a ^ 3 * (S / γ + V) ≤ 1000 * (S + V) * a ^ 3 / γ := by
+    have e1 : 1000 * (S + V) * a ^ 3 / γ = 1000 * a ^ 3 * (S / γ + V / γ) := by ring
+    have hVγ : V ≤ V / γ := by
+      rw [le_div_iff₀ hγ]; linarith only [mul_nonneg hV0 (sub_nonneg.2 hγ1)]
+    rw [e1]
+    linarith only [mul_le_mul_of_nonneg_left hVγ (pow_nonneg ha0 3)]
+  refine le_trans ?_ htarget
+  have hQ : Nz ≤ a / 2 * X + 3 / 2 * (a * v * (a / γ)) := by
+    rw [hN0] at hNz; linarith only [hNz, hEγ]
+  have hP : Np ≤ a * X + 3 * (a * v * (a / γ)) := by
+    rw [hN0] at hNp; linarith only [hNp, hEγ]
+  have hR : Nr ≤ 22 / 5 * a * (a * X + 3 * (a * v * (a / γ))) + 3 / 2 * (a ^ 2 * v) := by
+    have h3 := mul_le_mul_of_nonneg_left hP (mul_nonneg (by norm_num : (0 : ℝ) ≤ 22 / 5) ha0)
+    rw [hωsq]
+    linarith only [hNr, h3, hne]
+  have hQ0 : 0 ≤ a / 2 * X + 3 / 2 * (a * v * (a / γ)) :=
+    add_nonneg (mul_nonneg (div_nonneg ha0 (by norm_num)) hX0)
+      (mul_nonneg (by norm_num) (mul_nonneg (mul_nonneg ha0 hv0) hu0))
+  have hzr := mul_le_mul hQ hR hNr0 hQ0
+  have hep : Ne * N0 ≤ 3 / 2 * (a ^ 2 * v) * (a / 2 * X) := by
+    rw [hN0, hωsq]
+    exact mul_le_mul_of_nonneg_right hne (mul_nonneg (div_nonneg ha0 (by norm_num)) hX0)
+  have hvX : v * X ≤ (V + 2 * (S / γ)) / 2 := by
+    linarith only [sq_nonneg (v - X), hvsq, hXT]
+  have ha3 := pow_nonneg ha0 3
+  have hS : 0 ≤ V + 2 * (S / γ) := by linarith
+  have hu2 : (a / γ) ^ 2 ≤ 1 / 256 := by nlinarith only [hu0, hu1]
+  have B1 := mul_le_mul_of_nonneg_left hXT ha3
+  have B2 := mul_le_mul_of_nonneg_left hvX ha3
+  have B3 := mul_le_mul_of_nonneg_left hvX (mul_nonneg ha3 hu0)
+  have B3' := mul_le_mul_of_nonneg_left hu1 (mul_nonneg ha3 hS)
+  have B4 := mul_le_mul_of_nonneg_left hu2 (mul_nonneg ha3 hV0)
+  have B5 := mul_le_mul_of_nonneg_left hu1 (mul_nonneg ha3 hV0)
+  have hexp : (a / 2 * X + 3 / 2 * (a * v * (a / γ))) *
+      (22 / 5 * a * (a * X + 3 * (a * v * (a / γ))) + 3 / 2 * (a ^ 2 * v)) =
+      11 / 5 * (a ^ 3 * X ^ 2) + 66 / 5 * (a ^ 3 * (a / γ) * (v * X)) +
+        3 / 4 * (a ^ 3 * (v * X)) + 99 / 5 * (a ^ 3 * v ^ 2 * (a / γ) ^ 2) +
+        9 / 4 * (a ^ 3 * v ^ 2 * (a / γ)) := by ring
+  rw [hvsq] at hexp
+  have hepx : 3 / 2 * (a ^ 2 * v) * (a / 2 * X) = 3 / 4 * (a ^ 3 * (v * X)) := by ring
+  linarith only [hA, hBe, hep, hepx, hBz, hzr, hexp, B1, B2, B3, B3', B4, B5,
+    mul_nonneg ha3 hT0, mul_nonneg ha3 hV0]
+
 /-! ### Steps that involve `σ_P²`, through the fundamental matrix -/
 
 section Fundamental
@@ -2304,8 +2500,73 @@ theorem sigma2_add_vr_le (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) :
     nlinarith
   linarith
 
--- The proof of part (i) is long; it needs more than the default heartbeats.
+/-- The real side of part (i): with `h = 𝔉 f` and `x₀ = 2h - f`, `x₀ - P x₀ = f + P f`,
+`E_p x₀ = 0`, `E_p[(f + P f) x₀] = 2σ² - V - ⟨f, P f⟩`, `⟨f, P f⟩ ≥ -V` and
+`γ ‖x₀‖² ≤ E_p[(f + P f) x₀]`. -/
+lemma x0_facts (hf : c.IsCenteredUnit f) {h : Θ → ℝ} (hmh : c.meanR h = 0)
+    (hhf : ∀ θ, h θ - c.opPr h θ = f θ)
+    (hσ : c.sigma2 f = 2 * ∑ θ, c.p θ * f θ * h θ - c.vr f) :
+    (∀ θ, (2 * h θ - f θ) - c.opPr (fun θ => 2 * h θ - f θ) θ = f θ + c.opPr f θ) ∧
+      ∑ θ, c.p θ * (2 * h θ - f θ) = 0 ∧
+      ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
+        2 * c.sigma2 f - c.vr f - ∑ θ, c.p θ * f θ * c.opPr f θ ∧
+      -c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ ∧
+      c.γ * ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 ≤
+        ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) := by
+  have hV0 : 0 ≤ c.vr f := Finset.sum_nonneg fun θ _ => mul_nonneg (c.p_pos θ).le (sq_nonneg _)
+have hPh : ∀ θ, c.opPr h θ = h θ - f θ := fun θ => by linarith [hhf θ]
+have hx0P : ∀ θ, c.opPr (fun θ => 2 * h θ - f θ) θ = 2 * c.opPr h θ - c.opPr f θ := by
+  intro θ
+  unfold opPr
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun θ' _ => by ring
+have hx0g : ∀ θ, (2 * h θ - f θ) - c.opPr (fun θ => 2 * h θ - f θ) θ = f θ + c.opPr f θ := by
+  intro θ; rw [hx0P, hPh]; ring
+have hmx0 : ∑ θ, c.p θ * (2 * h θ - f θ) = 0 := by
+  have e : ∑ θ, c.p θ * (2 * h θ - f θ) = 2 * c.meanR h - c.meanR f := by
+    unfold meanR
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun θ _ => by ring
+  rw [e, hmh, hf.2]; ring
+have hsymfh : ∑ θ, c.p θ * f θ * c.opPr h θ = ∑ θ, c.p θ * c.opPr f θ * h θ :=
+  c.sum_mul_opPr_symm f h
+have hG : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
+    2 * c.sigma2 f - c.vr f - ∑ θ, c.p θ * f θ * c.opPr f θ := by
+  have e1 : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
+      2 * ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 +
+        2 * ∑ θ, c.p θ * c.opPr f θ * h θ - ∑ θ, c.p θ * f θ * c.opPr f θ := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
+      ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun θ _ => by ring
+  have e2 : ∑ θ, c.p θ * c.opPr f θ * h θ = ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 := by
+    rw [← hsymfh, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun θ _ => by rw [hPh θ]; ring
+  rw [e1, e2, hσ]
+  unfold vr
+  ring
+have hSpf : -c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := by
+  have h1 := c.gap_lower f hf.2
+  have hγm := c.γm_pos
+  have h2 : (-1 + c.γm) * c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := h1
+  linarith only [h2, mul_nonneg c.γm_pos.le hV0]
+have hx0n : c.γ * ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 ≤
+    ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) := by
+  have hg := c.gap_upper (fun θ => 2 * h θ - f θ) hmx0
+  beta_reduce at hg
+  have e : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
+      ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 -
+        ∑ θ, c.p θ * (2 * h θ - f θ) * ∑ θ', c.P θ θ' * (2 * h θ' - f θ') := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun θ _ => ?_
+    rw [← hx0g θ]
+    simp only [opPr]
+    ring
+  rw [e]
+  linarith
+  exact ⟨hx0g, hmx0, hG, hSpf, hx0n⟩
+
 set_option maxHeartbeats 800000 in
+-- The proof of part (i) is long; it needs more than the default heartbeats.
 /-- Lemma F.3(i): `|λ_ω - 1 + σ² ω²/2| ≤ 1000 (σ² + V) |ω|³ / γ`.
 
 Proof plan (a direct expansion of the fixed-point equation at `r = iω`):
@@ -2329,65 +2590,13 @@ theorem eig_cubic (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
   have hV0 : 0 ≤ c.vr f := Finset.sum_nonneg fun θ _ => mul_nonneg (c.p_pos θ).le (sq_nonneg _)
   have hv0 := Real.sqrt_nonneg (c.vr f)
   have hvsq : Real.sqrt (c.vr f) ^ 2 = c.vr f := Real.sq_sqrt hV0
-  have hv1 : Real.sqrt (c.vr f) ≤ 1 / 2 := by
-    have h := Real.sqrt_le_sqrt hV
-    rwa [show Real.sqrt (1 / 4) = 1 / 2 by
-      rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]] at h
   have hσ0 := c.sigma2_nonneg f hf
   have hωsq : |ω| ^ 2 = ω ^ 2 := sq_abs ω
   -- Step 1: the real functions `h = 𝔉 f` and `x₀ = 2h - f`
   obtain ⟨hmh, hhf⟩ := c.fundamental_spec hf.2
   have hσ := c.sigma2_eq f
   generalize Matrix.mulVec c.fundamental f = h at hmh hhf hσ
-  have hPh : ∀ θ, c.opPr h θ = h θ - f θ := fun θ => by linarith [hhf θ]
-  have hx0P : ∀ θ, c.opPr (fun θ => 2 * h θ - f θ) θ = 2 * c.opPr h θ - c.opPr f θ := by
-    intro θ
-    unfold opPr
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun θ' _ => by ring
-  have hx0g : ∀ θ, (2 * h θ - f θ) - c.opPr (fun θ => 2 * h θ - f θ) θ = f θ + c.opPr f θ := by
-    intro θ; rw [hx0P, hPh]; ring
-  have hmx0 : ∑ θ, c.p θ * (2 * h θ - f θ) = 0 := by
-    have e : ∑ θ, c.p θ * (2 * h θ - f θ) = 2 * c.meanR h - c.meanR f := by
-      unfold meanR
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun θ _ => by ring
-    rw [e, hmh, hf.2]; ring
-  have hsymfh : ∑ θ, c.p θ * f θ * c.opPr h θ = ∑ θ, c.p θ * c.opPr f θ * h θ :=
-    c.sum_mul_opPr_symm f h
-  have hG : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
-      2 * c.sigma2 f - c.vr f - ∑ θ, c.p θ * f θ * c.opPr f θ := by
-    have e1 : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
-        2 * ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 +
-          2 * ∑ θ, c.p θ * c.opPr f θ * h θ - ∑ θ, c.p θ * f θ * c.opPr f θ := by
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
-        ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun θ _ => by ring
-    have e2 : ∑ θ, c.p θ * c.opPr f θ * h θ = ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 := by
-      rw [← hsymfh, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun θ _ => by rw [hPh θ]; ring
-    rw [e1, e2, hσ]
-    unfold vr
-    ring
-  have hSpf : -c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := by
-    have h1 := c.gap_lower f hf.2
-    have hγm := c.γm_pos
-    have h2 : (-1 + c.γm) * c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := h1
-    linarith only [h2, mul_nonneg c.γm_pos.le hV0]
-  have hx0n : c.γ * ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 ≤
-      ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) := by
-    have hg := c.gap_upper (fun θ => 2 * h θ - f θ) hmx0
-    beta_reduce at hg
-    have e : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
-        ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 -
-          ∑ θ, c.p θ * (2 * h θ - f θ) * ∑ θ', c.P θ θ' * (2 * h θ' - f θ') := by
-      rw [← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun θ _ => ?_
-      rw [← hx0g θ]
-      simp only [opPr]
-      ring
-    rw [e]
-    linarith
+  obtain ⟨hx0g, hmx0, hG, hSpf, hx0n⟩ := c.x0_facts f hf hmh hhf hσ
   -- Step 2: the complex comparison vector `ψ₀ = (iω/2) x₀`
   obtain ⟨x0c, hx0c⟩ : ∃ u : Θ → ℂ, u = fun θ => ((2 * h θ - f θ : ℝ) : ℂ) := ⟨_, rfl⟩
   have hmx0c : c.meanC x0c = 0 := by
@@ -2420,122 +2629,10 @@ theorem eig_cubic (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
     rw [e1, c.meanR_opPr, hf.2, add_zero, Complex.ofReal_zero]
   have hme : c.meanC e = 0 := by
     rw [he, c.meanC_sub, c.meanC_kc, c.meanC_smul, hmg, mul_zero, sub_zero]
-  have hχb : ∀ θ, ‖chit f ω θ‖ ≤ |ω| := fun θ =>
-    (norm_twist_sub_one hf.1 hω1 θ).trans (mul_le_of_le_one_right hω0 (hf.1 θ))
-  have hr2 : c.nrm (r2 f ω) ≤ ω ^ 2 / 4 * Real.sqrt (c.vr f) :=
-    c.nrm_le_of_le_abs f (by positivity) (fun θ => norm_r2_le f hf.1 hω1 θ)
-  have hnχ : c.nrm (chit f ω) ≤ |ω| * Real.sqrt (c.vr f) := c.nrm_twist_sub_one_le hf.1 hω1
   have hne : c.nrm e ≤ 3 / 2 * (ω ^ 2 * Real.sqrt (c.vr f)) := by
-    have he' : e = c.cen (r2 f ω) + c.cen (c.opP (r2 f ω)) +
-        c.cen (fun θ => chit f ω θ * c.opP (chit f ω) θ) := by
-      rw [he, c.kc_decomp f hf.2 ω]; abel
-    rw [he']
-    have h1 := c.nrm_add_le (c.cen (r2 f ω) + c.cen (c.opP (r2 f ω)))
-      (c.cen (fun θ => chit f ω θ * c.opP (chit f ω) θ))
-    have h2 := c.nrm_add_le (c.cen (r2 f ω)) (c.cen (c.opP (r2 f ω)))
-    have h3 := (c.nrm_cen_le (r2 f ω)).trans hr2
-    have h4 := ((c.nrm_cen_le _).trans (c.nrm_opP_le (r2 f ω))).trans hr2
-    have h5 : c.nrm (c.cen (fun θ => chit f ω θ * c.opP (chit f ω) θ)) ≤
-        |ω| * (|ω| * Real.sqrt (c.vr f)) := by
-      refine (c.nrm_cen_le _).trans ((c.nrm_mul_le hχb hω0 _).trans ?_)
-      exact mul_le_mul_of_nonneg_left ((c.nrm_opP_le _).trans hnχ) hω0
-    have hω2 : |ω| * (|ω| * Real.sqrt (c.vr f)) = ω ^ 2 * Real.sqrt (c.vr f) := by
-      rw [← mul_assoc, ← sq, hωsq]
-    linarith
+    rw [he]; exact c.nrm_kc_sub_gc_le f hf hω1
   -- Step 4: `E_p[𝖪 1] - 1 + (ω²/4)(V + ⟨f, P f⟩)` is of order `|ω|³ V`
-  have hEA : ‖c.ka f ω - 1 + (((ω ^ 2 / 4) * (c.vr f + ∑ θ, c.p θ * f θ * c.opPr f θ) : ℝ) : ℂ)‖ ≤
-      1 / 2 * (|ω| ^ 3 * c.vr f) := by
-    have hmeanχ : 2 * c.meanC (chit f ω) + ((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ) =
-        2 * c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ)) := by
-      have e1 : c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ)) =
-          c.meanC (r2 f ω) + ((ω ^ 2 / 8 * c.vr f : ℝ) : ℂ) := by
-        unfold meanC vr
-        push_cast
-        rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun θ _ => by ring
-      rw [chit_eq, c.meanC_add, c.meanC_jf f hf.2, zero_add, e1]
-      push_cast
-      ring
-    have hjj : c.bil (jf f ω) (c.opP (jf f ω)) =
-        -((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ) := by
-      rw [jf_eq_smul, c.opP_smul, c.bil_smul_left, c.bil_smul_right, c.opP_ofReal, c.bil_ofReal]
-      beta_reduce
-      simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
-        Complex.ofReal_ofNat]
-      linear_combination
-        ((ω : ℂ) ^ 2 / 4 * ((∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ)) * Complex.I_sq
-    have hbilχ : c.bil (chit f ω) (c.opP (chit f ω)) +
-        ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ) =
-        c.bil (jf f ω) (c.opP (r2 f ω)) + c.bil (r2 f ω) (c.opP (jf f ω)) +
-          c.bil (r2 f ω) (c.opP (r2 f ω)) := by
-      rw [chit_eq, c.opP_add, c.bil_add_left, c.bil_add_right, c.bil_add_right, hjj]
-      ring
-    have hsplit : (((ω ^ 2 / 4) * (c.vr f + ∑ θ, c.p θ * f θ * c.opPr f θ) : ℝ) : ℂ) =
-        ((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ) + ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ) := by
-      rw [← Complex.ofReal_add]; congr 1; ring
-    rw [c.ka_sub_one_eq f ω, hsplit,
-      show 2 * c.meanC (chit f ω) + c.bil (chit f ω) (c.opP (chit f ω)) +
-          (((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ) + ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ)) =
-          (2 * c.meanC (chit f ω) + ((ω ^ 2 / 4 * c.vr f : ℝ) : ℂ)) +
-            (c.bil (chit f ω) (c.opP (chit f ω)) +
-              ((ω ^ 2 / 4 * ∑ θ, c.p θ * f θ * c.opPr f θ : ℝ) : ℂ)) by ring,
-      hmeanχ, hbilχ]
-    -- the four remainders
-    have hm3 : ‖c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ))‖ ≤
-        |ω| ^ 3 / 36 * c.vr f := by
-      refine (c.norm_meanC_le_sum _).trans ?_
-      unfold vr
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun θ _ => by
-        beta_reduce
-        have := norm_r3_le f hf.1 hω1 θ
-        have hp := (c.p_pos θ).le
-        linarith only [mul_le_mul_of_nonneg_left this hp]
-    have hnj := c.nrm_jf f ω
-    have hA := (c.norm_bil_le (jf f ω) (c.opP (r2 f ω))).trans
-      (mul_le_mul_of_nonneg_left (c.nrm_opP_le _) (c.nrm_nonneg _))
-    have hB := (c.norm_bil_le (r2 f ω) (c.opP (jf f ω))).trans
-      (mul_le_mul_of_nonneg_left (c.nrm_opP_le _) (c.nrm_nonneg _))
-    have hC := (c.norm_bil_le (r2 f ω) (c.opP (r2 f ω))).trans
-      (mul_le_mul_of_nonneg_left (c.nrm_opP_le _) (c.nrm_nonneg _))
-    have hnr0 := c.nrm_nonneg (r2 f ω)
-    have hjr : c.nrm (jf f ω) * c.nrm (r2 f ω) ≤ |ω| / 2 * Real.sqrt (c.vr f) *
-        (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := by
-      rw [hnj]; exact mul_le_mul_of_nonneg_left hr2 (by positivity)
-    have hrr : c.nrm (r2 f ω) * c.nrm (r2 f ω) ≤ (ω ^ 2 / 4 * Real.sqrt (c.vr f)) *
-        (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := mul_le_mul hr2 hr2 hnr0 (by positivity)
-    have hω3 : |ω| ^ 3 = |ω| * ω ^ 2 := by rw [← hωsq]; ring
-    have hω4 : ω ^ 2 * ω ^ 2 ≤ |ω| ^ 3 / 16 := by
-      rw [← hωsq]
-      nlinarith only [mul_nonneg (pow_nonneg hω0 3) (sub_nonneg.2 hω116), hω0]
-    calc ‖2 * c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ)) +
-          (c.bil (jf f ω) (c.opP (r2 f ω)) + c.bil (r2 f ω) (c.opP (jf f ω)) +
-            c.bil (r2 f ω) (c.opP (r2 f ω)))‖
-        ≤ 2 * ‖c.meanC (fun θ => r2 f ω θ + ((ω ^ 2 / 8 * f θ ^ 2 : ℝ) : ℂ))‖ +
-            (‖c.bil (jf f ω) (c.opP (r2 f ω))‖ + ‖c.bil (r2 f ω) (c.opP (jf f ω))‖ +
-              ‖c.bil (r2 f ω) (c.opP (r2 f ω))‖) := by
-          refine (norm_add_le _ _).trans ?_
-          rw [norm_mul, show ‖(2 : ℂ)‖ = 2 by norm_num]
-          have := norm_add_le (c.bil (jf f ω) (c.opP (r2 f ω)) + c.bil (r2 f ω) (c.opP (jf f ω)))
-            (c.bil (r2 f ω) (c.opP (r2 f ω)))
-          have := norm_add_le (c.bil (jf f ω) (c.opP (r2 f ω))) (c.bil (r2 f ω) (c.opP (jf f ω)))
-          linarith
-      _ ≤ 1 / 2 * (|ω| ^ 3 * c.vr f) := by
-          have hjr' : c.nrm (jf f ω) * c.nrm (r2 f ω) ≤ |ω| ^ 3 / 8 * c.vr f := by
-            calc c.nrm (jf f ω) * c.nrm (r2 f ω)
-                ≤ |ω| / 2 * Real.sqrt (c.vr f) * (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := hjr
-              _ = |ω| * ω ^ 2 / 8 * Real.sqrt (c.vr f) ^ 2 := by ring
-              _ = |ω| ^ 3 / 8 * c.vr f := by rw [hvsq, hω3]
-          have hrr' : c.nrm (r2 f ω) * c.nrm (r2 f ω) ≤ |ω| ^ 3 / 256 * c.vr f := by
-            calc c.nrm (r2 f ω) * c.nrm (r2 f ω)
-                ≤ (ω ^ 2 / 4 * Real.sqrt (c.vr f)) * (ω ^ 2 / 4 * Real.sqrt (c.vr f)) := hrr
-              _ = ω ^ 2 * ω ^ 2 / 16 * Real.sqrt (c.vr f) ^ 2 := by ring
-              _ = ω ^ 2 * ω ^ 2 / 16 * c.vr f := by rw [hvsq]
-              _ ≤ |ω| ^ 3 / 256 * c.vr f := by
-                  linarith only [mul_le_mul_of_nonneg_right hω4 hV0]
-          have hrj : c.nrm (r2 f ω) * c.nrm (jf f ω) ≤ |ω| ^ 3 / 8 * c.vr f := by
-            rw [mul_comm]; exact hjr'
-          linarith only [hm3, hA, hB, hC, hjr', hrj, hrr', mul_nonneg (pow_nonneg hω0 3) hV0]
+  have hEA := c.norm_ka_expansion_le f hf hω116
   -- Step 5: the solution `z_e` of `(Id - P) z_e = e`, from the solver at `ω = 0`
   have h00 : |(0 : ℝ)| ≤ 1 := by simp
   have hadm0 : ‖(1 : ℂ) - 1‖ + 2 * |(0 : ℝ)| < c.γ := by simpa using hγ
@@ -2592,7 +2689,6 @@ theorem eig_cubic (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
     rw [hkc', c.bil_add_left, c.bil_smul_left, hψ0, c.bil_smul_right, hx0c]
     unfold gc
     rw [c.bil_ofReal]
-    beta_reduce
     simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_pow,
       Complex.ofReal_ofNat]
     linear_combination ((ω : ℂ) ^ 2 / 4 *
@@ -2662,80 +2758,8 @@ theorem eig_cubic (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
   -- Step 9: the arithmetic
   rw [hmain]
   refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans ?_)
-  have h1 := c.norm_bil_le e ψ0
-  have h2 := c.norm_bil_le (ψ0 + ze) ((c.psi f hf hV hω - ψ0) - c.opP (c.psi f hf hV hω - ψ0))
-  have hX0 : 0 ≤ c.nrm x0c := c.nrm_nonneg _
-  have hNr0 := c.nrm_nonneg ((c.psi f hf hV hω - ψ0) - c.opP (c.psi f hf hV hω - ψ0))
-  have hu0 : 0 ≤ |ω| / c.γ := div_nonneg hω0 hγ.le
-  have hu1 : |ω| / c.γ ≤ 1 / 16 := by rw [div_le_iff₀ hγ]; linarith
-  have hωu : ω ^ 2 = |ω| * (|ω| / c.γ * c.γ) := by
-    rw [div_mul_cancel₀ _ hγ.ne', ← hωsq]; ring
-  have hEγ : c.nrm e / c.γ ≤ 3 / 2 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ)) := by
-    rw [div_le_iff₀ hγ]
-    have h := hne
-    rw [hωu] at h
-    have e1 : 3 / 2 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ)) * c.γ =
-        3 / 2 * (|ω| * (|ω| / c.γ * c.γ) * Real.sqrt (c.vr f)) := by ring
-    rw [e1]
-    exact h
-  have hT0 : 0 ≤ c.sigma2 f / c.γ := div_nonneg hσ0 hγ.le
-  have hXT : c.nrm x0c ^ 2 ≤ 2 * (c.sigma2 f / c.γ) := by
-    rw [show 2 * (c.sigma2 f / c.γ) = 2 * c.sigma2 f / c.γ by ring, le_div_iff₀ hγ]
-    linarith
-  have htarget : 1000 * |ω| ^ 3 * (c.sigma2 f / c.γ + c.vr f) ≤
-      1000 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ := by
-    have e1 : 1000 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ =
-        1000 * |ω| ^ 3 * (c.sigma2 f / c.γ + c.vr f / c.γ) := by ring
-    have hVγ : c.vr f ≤ c.vr f / c.γ := by
-      rw [le_div_iff₀ hγ]; linarith only [mul_nonneg hV0 (sub_nonneg.2 hγ1)]
-    rw [e1]
-    linarith only [mul_le_mul_of_nonneg_left hVγ (pow_nonneg hω0 3)]
-  refine le_trans ?_ htarget
-  have hQ : c.nrm (ψ0 + ze) ≤
-      |ω| / 2 * c.nrm x0c + 3 / 2 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ)) := by
-    rw [hnψ0] at hNz; linarith only [hNz, hEγ]
-  have hP : c.nrm (c.psi f hf hV hω) ≤
-      |ω| * c.nrm x0c + 3 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ)) := by
-    rw [hnψ0] at hNψ; linarith only [hNψ, hEγ]
-  have hR : c.nrm ((c.psi f hf hV hω - ψ0) - c.opP (c.psi f hf hV hω - ψ0)) ≤
-      22 / 5 * |ω| * (|ω| * c.nrm x0c + 3 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ))) +
-        3 / 2 * (|ω| ^ 2 * Real.sqrt (c.vr f)) := by
-    have h3 := mul_le_mul_of_nonneg_left hP (by positivity : (0 : ℝ) ≤ 22 / 5 * |ω|)
-    rw [hωsq]
-    linarith only [hNr, h3, hne]
-  have hQ0 : 0 ≤ |ω| / 2 * c.nrm x0c + 3 / 2 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ)) :=
-    add_nonneg (mul_nonneg (by positivity) hX0)
-      (mul_nonneg (by norm_num) (mul_nonneg (mul_nonneg hω0 hv0) hu0))
-  have hzr := mul_le_mul hQ hR hNr0 hQ0
-  have hep : c.nrm e * c.nrm ψ0 ≤
-      3 / 2 * (|ω| ^ 2 * Real.sqrt (c.vr f)) * (|ω| / 2 * c.nrm x0c) := by
-    rw [hnψ0, hωsq]
-    exact mul_le_mul_of_nonneg_right hne (mul_nonneg (by positivity) hX0)
-  have hvX : Real.sqrt (c.vr f) * c.nrm x0c ≤ (c.vr f + 2 * (c.sigma2 f / c.γ)) / 2 := by
-    linarith only [sq_nonneg (Real.sqrt (c.vr f) - c.nrm x0c), hvsq, hXT]
-  have ha3 := pow_nonneg hω0 3
-  have hS : 0 ≤ c.vr f + 2 * (c.sigma2 f / c.γ) := by linarith
-  have hu2 : (|ω| / c.γ) ^ 2 ≤ 1 / 256 := by nlinarith only [hu0, hu1]
-  have B1 := mul_le_mul_of_nonneg_left hXT ha3
-  have B2 := mul_le_mul_of_nonneg_left hvX ha3
-  have B3 := mul_le_mul_of_nonneg_left hvX (mul_nonneg ha3 hu0)
-  have B3' := mul_le_mul_of_nonneg_left hu1 (mul_nonneg ha3 hS)
-  have B4 := mul_le_mul_of_nonneg_left hu2 (mul_nonneg ha3 hV0)
-  have B5 := mul_le_mul_of_nonneg_left hu1 (mul_nonneg ha3 hV0)
-  have hexp : (|ω| / 2 * c.nrm x0c + 3 / 2 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ))) *
-      (22 / 5 * |ω| * (|ω| * c.nrm x0c + 3 * (|ω| * Real.sqrt (c.vr f) * (|ω| / c.γ))) +
-        3 / 2 * (|ω| ^ 2 * Real.sqrt (c.vr f))) =
-      11 / 5 * (|ω| ^ 3 * c.nrm x0c ^ 2) +
-        66 / 5 * (|ω| ^ 3 * (|ω| / c.γ) * (Real.sqrt (c.vr f) * c.nrm x0c)) +
-        3 / 4 * (|ω| ^ 3 * (Real.sqrt (c.vr f) * c.nrm x0c)) +
-        99 / 5 * (|ω| ^ 3 * Real.sqrt (c.vr f) ^ 2 * (|ω| / c.γ) ^ 2) +
-        9 / 4 * (|ω| ^ 3 * Real.sqrt (c.vr f) ^ 2 * (|ω| / c.γ)) := by ring
-  rw [hvsq] at hexp
-  have hepx : 3 / 2 * (|ω| ^ 2 * Real.sqrt (c.vr f)) * (|ω| / 2 * c.nrm x0c) =
-      3 / 4 * (|ω| ^ 3 * (Real.sqrt (c.vr f) * c.nrm x0c)) := by ring
-  linarith only [hEA, h1, hep, hepx, h2, hzr, hexp, B1, B2, B3, B3', B4, B5,
-    mul_nonneg ha3 hT0, mul_nonneg ha3 hV0]
-
+  exact cubic_arith hγ hγ1 hω0 hω hV0 hv0 hvsq hσ0 (c.nrm_nonneg x0c) (c.nrm_nonneg e)
+    (c.nrm_nonneg _) hEA (c.norm_bil_le e ψ0) (c.norm_bil_le _ _) hnψ0 hNz hNψ hNr hne hX2 hωsq
 end Fundamental
 
 end RevChain
