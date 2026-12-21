@@ -6,6 +6,7 @@ Authors: Anonymous
 module
 
 public import Mathlib
+public import BridgeBounds.Energy
 
 /-!
 # The characteristic function of a reversible chain (Lemma F.3)
@@ -29,11 +30,10 @@ Lemma F.3 of the paper on a finite state space `Θ`.
 
 ## Status
 
-The definitions and the statement are complete. The proof is split into the lemmas below; the
-lemmas whose proof is `sorry` carry the paper's argument in a comment and are filled in by later
-drops:
-`charFun_eq_bil`, `sigma2_nonneg`, `sigma2_add_vr_le`, `eig_spec`, `eig_cubic`,
-`eig_unique_half`, `eig_simple`, `decomposition`.
+The definitions and the statement are complete. Proved: the Markov property (`charFun_eq_bil`),
+`σ_P² ≥ 0` and `σ_P² + V ≤ 1/(2γ)`, with the facts about `P` and `𝔉` they use, and the deduction of
+`lemma_F3`. Not yet proved (`sorry`): `eig_exists`, `eig_simple`, `eig_cubic` and `decomposition`; their
+docstrings give the argument, which needs no complex analysis on a finite space.
 -/
 
 @[expose] public section
@@ -128,6 +128,64 @@ def IsCenteredUnit (f : Θ → ℝ) : Prop := (∀ θ, |f θ| ≤ 1) ∧ c.meanR
 
 /-! ## Infrastructure -/
 
+/-- `P` acting on real functions. -/
+def opPr (v : Θ → ℝ) : Θ → ℝ := fun θ => ∑ θ', c.P θ θ' * v θ'
+
+/-- Stationarity: `∑_θ p θ P θ θ' = p θ'`. -/
+lemma stationary (θ' : Θ) : ∑ θ, c.p θ * c.P θ θ' = c.p θ' := by
+  calc ∑ θ, c.p θ * c.P θ θ' = ∑ θ, c.p θ' * c.P θ' θ :=
+        Finset.sum_congr rfl fun θ _ => c.reversible θ θ'
+    _ = c.p θ' := by rw [← Finset.mul_sum, c.P_row, mul_one]
+
+/-- `E_p[P v] = E_p v`. -/
+lemma meanR_opPr (v : Θ → ℝ) : c.meanR (c.opPr v) = c.meanR v := by
+  unfold meanR opPr
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun θ' _ => ?_
+  rw [← c.stationary θ', Finset.sum_mul]
+  exact Finset.sum_congr rfl fun θ _ => by ring
+
+/-- `P` is self-adjoint for `p`: `E_p[u · P v] = E_p[P u · v]`. -/
+lemma sum_mul_opPr_symm (u v : Θ → ℝ) :
+    ∑ θ, c.p θ * u θ * c.opPr v θ = ∑ θ, c.p θ * c.opPr u θ * v θ := by
+  unfold opPr
+  simp_rw [Finset.mul_sum, Finset.sum_mul]
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  rw [show c.p a * u a * (c.P a b * v b) = (c.p a * c.P a b) * u a * v b by ring,
+    c.reversible a b]
+  ring
+
+/-- `P` is a contraction: `E_p (P v)² ≤ E_p v²`. -/
+lemma sum_sq_opPr_le (v : Θ → ℝ) : ∑ θ, c.p θ * c.opPr v θ ^ 2 ≤ ∑ θ, c.p θ * v θ ^ 2 := by
+  have hj : ∀ θ, c.opPr v θ ^ 2 ≤ ∑ θ', c.P θ θ' * v θ' ^ 2 := by
+    intro θ
+    have h := weighted_cauchy_schwarz Finset.univ (c.P θ) (fun _ => 1) v
+      (fun θ' _ => c.P_nonneg θ θ')
+    simp only [mul_one, one_pow, c.P_row, one_mul] at h
+    simpa [opPr] using h
+  calc ∑ θ, c.p θ * c.opPr v θ ^ 2 ≤ ∑ θ, c.p θ * ∑ θ', c.P θ θ' * v θ' ^ 2 :=
+        Finset.sum_le_sum fun θ _ => mul_le_mul_of_nonneg_left (hj θ) (c.p_pos θ).le
+    _ = ∑ θ, c.p θ * v θ ^ 2 := by
+        simp_rw [Finset.mul_sum]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun θ' _ => ?_
+        rw [← c.stationary θ', Finset.sum_mul]
+        exact Finset.sum_congr rfl fun θ _ => by ring
+
+/-- `E_p[v - P v + E_p v] = E_p v`. -/
+lemma meanR_affine (v : Θ → ℝ) :
+    c.meanR (fun θ => v θ - c.opPr v θ + c.meanR v) = c.meanR v := by
+  have h1 := c.meanR_opPr v
+  simp only [meanR] at h1 ⊢
+  rw [show (∑ θ, c.p θ * (v θ - c.opPr v θ + ∑ θ', c.p θ' * v θ')) =
+      ∑ θ, c.p θ * v θ - ∑ θ, c.p θ * c.opPr v θ + (∑ θ, c.p θ) * ∑ θ', c.p θ' * v θ' by
+    rw [Finset.sum_mul, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun θ _ => by ring]
+  rw [c.p_sum, h1]
+  ring
+
 /-- `E_p y ∈ [0, 1]` when `y` takes values in `[0, 1]`. -/
 lemma meanR_mem_Icc {y : Θ → ℝ} (hy : ∀ θ, 0 ≤ y θ ∧ y θ ≤ 1) :
     0 ≤ c.meanR y ∧ c.meanR y ≤ 1 := by
@@ -171,6 +229,54 @@ lemma var_le_quarter {y : Θ → ℝ} (hy : ∀ θ, 0 ≤ y θ ∧ y θ ≤ 1) :
 
 variable (f : Θ → ℝ)
 
+/-- The weight of the paths from `θ`: `pathFn 0 θ = e^{iω f(θ)}` and
+`pathFn (k+1) θ = e^{iω f(θ)} ∑_θ' P θ θ' pathFn k θ'`. -/
+def pathFn (ω : ℝ) : ℕ → Θ → ℂ
+  | 0, θ => Complex.exp ((ω : ℂ) * I * (f θ : ℂ))
+  | k + 1, θ => Complex.exp ((ω : ℂ) * I * (f θ : ℂ)) * ∑ θ', (c.P θ θ' : ℂ) * pathFn ω k θ'
+
+/-- Summing over the first state: for every initial weight `g`,
+`∑_x g(x_0) ∏ P(x_j, x_{j+1}) ∏ e^{iω f(x_j)} = ∑_θ g θ pathFn k θ`. -/
+lemma pathSum (ω : ℝ) (k : ℕ) (g : Θ → ℂ) :
+    ∑ x : Fin (k + 1) → Θ, g (x 0) * (c.pathWeight k x : ℂ) *
+        ∏ j, Complex.exp ((ω : ℂ) * I * (f (x j) : ℂ)) =
+      ∑ θ, g θ * c.pathFn f ω k θ := by
+  induction k generalizing g with
+  | zero =>
+    simp only [pathWeight, Complex.ofReal_one, mul_one, Fin.prod_univ_one, pathFn]
+    exact Fintype.sum_equiv (Equiv.funUnique (Fin 1) Θ) _ _ (fun x => rfl)
+  | succ k ih =>
+    rw [← (Fin.consEquiv fun _ => Θ).sum_comp, Fintype.sum_prod_type]
+    simp only [Fin.consEquiv_apply]
+    refine Finset.sum_congr rfl fun θ _ => ?_
+    trans ∑ x' : Fin (k + 1) → Θ, (g θ * Complex.exp ((ω : ℂ) * I * (f θ : ℂ))) *
+        ((fun θ' => (c.P θ θ' : ℂ)) (x' 0) * (c.pathWeight k x' : ℂ) *
+          ∏ j, Complex.exp ((ω : ℂ) * I * (f (x' j) : ℂ)))
+    · refine Finset.sum_congr rfl fun x' _ => ?_
+      rw [Fin.prod_univ_succ]
+      simp only [pathWeight, Fin.cons_zero, Fin.cons_one, Fin.tail_cons, Fin.cons_succ]
+      push_cast
+      ring
+    · rw [← Finset.mul_sum, ih]
+      simp only [pathFn, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun θ' _ => by ring
+
+/-- `pathFn k θ = χ_ω(θ) (𝖪_ω^k χ_ω)(θ)`. -/
+lemma pathFn_eq (ω : ℝ) (k : ℕ) (θ : Θ) :
+    c.pathFn f ω k θ =
+      twist f (ω * I) θ * (c.opK f (ω * I))^[k] (twist f (ω * I)) θ := by
+  induction k generalizing θ with
+  | zero =>
+    simp only [pathFn, Function.iterate_zero, id_eq, twist, ← Complex.exp_add]
+    congr 1
+    ring
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    simp only [pathFn, opK, opP, ih]
+    rw [show Complex.exp ((ω : ℂ) * I * (f θ : ℂ)) = twist f (ω * I) θ * twist f (ω * I) θ by
+      simp only [twist, ← Complex.exp_add]; congr 1; ring]
+    ring
+
 /-- The Markov property: `charFun f ω k = E_p[χ_ω · 𝖪_ω^k χ_ω]`, which the paper writes as
 `⟨χ̄_ω, 𝖪_ω^{n-1} χ_ω⟩` with `n = k + 1`.
 
@@ -180,7 +286,16 @@ the path as `Fin.cons θ x'` (`Fin.consEquiv`); then sum against `p`. -/
 theorem charFun_eq_bil (ω : ℝ) (k : ℕ) :
     c.charFun f ω k =
       c.bil (twist f (ω * I)) ((c.opK f (ω * I))^[k] (twist f (ω * I))) := by
-  sorry
+  rw [charFun]
+  simp_rw [Finset.mul_sum, Complex.exp_sum]
+  have hcast : ∀ x : Fin (k + 1) → Θ,
+      ((c.p (x 0) * c.pathWeight k x : ℝ) : ℂ) * ∏ j, Complex.exp ((ω : ℂ) * I * (f (x j) : ℂ)) =
+        (c.p (x 0) : ℂ) * (c.pathWeight k x : ℂ) *
+          ∏ j, Complex.exp ((ω : ℂ) * I * (f (x j) : ℂ)) := fun x => by push_cast; ring
+  simp_rw [hcast]
+  rw [c.pathSum f ω k (fun θ => (c.p θ : ℂ))]
+  unfold bil
+  exact Finset.sum_congr rfl fun θ _ => by rw [c.pathFn_eq f ω k θ]
 
 /-! ### Steps that involve `σ_P²`, through the fundamental matrix -/
 
@@ -188,23 +303,122 @@ section Fundamental
 
 variable [DecidableEq Θ]
 
-/-- The fundamental matrix `𝔉 = (Id - P + Π)⁻¹`, where `Π` maps a function to its mean. -/
-def fundamental : Matrix Θ Θ ℝ :=
-  (1 - Matrix.of c.P + Matrix.of (fun _ θ' => c.p θ'))⁻¹
+/-- `Id - P + Π`, where `Π` maps a function to its mean. -/
+def Amat : Matrix Θ Θ ℝ := 1 - Matrix.of c.P + Matrix.of (fun _ θ' => c.p θ')
+
+/-- The fundamental matrix `𝔉 = (Id - P + Π)⁻¹`. -/
+def fundamental : Matrix Θ Θ ℝ := c.Amat⁻¹
 
 /-- `⟨f, (2𝔉 - Id) f⟩`; for a centred `f` this is the paper's `σ_P²(f)`. -/
 def sigma2 (f : Θ → ℝ) : ℝ :=
-  ∑ θ, c.p θ * f θ * (Matrix.mulVec ((2 : ℝ) • c.fundamental - 1) f) θ
+  ∑ θ, c.p θ * f θ * Matrix.mulVec ((2 : ℝ) • c.fundamental - 1) f θ
 
 /-- `σ_y² = σ_P²(y) = ⟨y°, (2𝔉 - Id) y°⟩`. -/
 def asympVar (y : Θ → ℝ) : ℝ := c.sigma2 (c.center y)
+
+/-- `(Id - P + Π) v = v - P v + E_p v`. -/
+lemma Amat_mulVec (v : Θ → ℝ) (θ : Θ) :
+    Matrix.mulVec c.Amat v θ = v θ - c.opPr v θ + c.meanR v := by
+  simp [Amat, Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.mulVec, dotProduct, opPr, meanR]
+
+/-- `Id - P + Π` is injective: by the spectral gap, `v = P v` with `E_p v = 0` forces `v = 0`. -/
+lemma Amat_injective {v : Θ → ℝ} (hv : Matrix.mulVec c.Amat v = 0) : v = 0 := by
+  have h : ∀ θ, v θ - c.opPr v θ + c.meanR v = 0 := fun θ => by
+    have hθ := congrFun hv θ
+    rw [c.Amat_mulVec] at hθ
+    simpa using hθ
+  have hm : c.meanR v = 0 := by
+    have e := c.meanR_affine v
+    have e0 : c.meanR (fun θ => v θ - c.opPr v θ + c.meanR v) = 0 := by
+      rw [show (fun θ => v θ - c.opPr v θ + c.meanR v) = fun _ => (0 : ℝ) from funext h]
+      simp [meanR]
+    linarith
+  have hP : ∀ θ, c.opPr v θ = v θ := fun θ => by linarith [h θ]
+  have hg := c.gap_upper v hm
+  have hs : ∑ θ, c.p θ * v θ * ∑ θ', c.P θ θ' * v θ' = ∑ θ, c.p θ * v θ ^ 2 :=
+    Finset.sum_congr rfl fun θ _ => by
+      rw [show (∑ θ', c.P θ θ' * v θ') = c.opPr v θ from rfl, hP θ]
+      ring
+  rw [hs] at hg
+  have hnn : ∀ θ, 0 ≤ c.p θ * v θ ^ 2 := fun θ => mul_nonneg (c.p_pos θ).le (sq_nonneg _)
+  have hS : 0 ≤ ∑ θ, c.p θ * v θ ^ 2 := Finset.sum_nonneg fun θ _ => hnn θ
+  have hγ := c.γ_pos
+  have h0 : ∑ θ, c.p θ * v θ ^ 2 ≤ 0 := by nlinarith
+  funext θ
+  have h1 : c.p θ * v θ ^ 2 ≤ 0 :=
+    le_trans (Finset.single_le_sum (fun θ _ => hnn θ) (Finset.mem_univ θ)) h0
+  have hp := c.p_pos θ
+  have h2 : v θ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg (v θ)]) (sq_nonneg _)
+  show v θ = 0
+  exact (pow_eq_zero_iff two_ne_zero).1 h2
+
+lemma isUnit_det_Amat : IsUnit c.Amat.det := by
+  rw [isUnit_iff_ne_zero]
+  intro h0
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+  exact hv0 (c.Amat_injective hv)
+
+lemma Amat_mulVec_fundamental (g : Θ → ℝ) :
+    Matrix.mulVec c.Amat (Matrix.mulVec c.fundamental g) = g := by
+  rw [Matrix.mulVec_mulVec, fundamental, Matrix.mul_nonsing_inv _ c.isUnit_det_Amat,
+    Matrix.one_mulVec]
+
+/-- For `E_p g = 0`, `h = 𝔉 g` has `E_p h = 0` and `h - P h = g`. -/
+lemma fundamental_spec {g : Θ → ℝ} (hg : c.meanR g = 0) :
+    c.meanR (Matrix.mulVec c.fundamental g) = 0 ∧
+      ∀ θ, Matrix.mulVec c.fundamental g θ - c.opPr (Matrix.mulVec c.fundamental g) θ = g θ := by
+  set h := Matrix.mulVec c.fundamental g with hh
+  have hpt : ∀ θ, h θ - c.opPr h θ + c.meanR h = g θ := fun θ => by
+    rw [← c.Amat_mulVec, hh, c.Amat_mulVec_fundamental]
+  have hm : c.meanR h = 0 := by
+    have e := c.meanR_affine h
+    have e2 : c.meanR (fun θ => h θ - c.opPr h θ + c.meanR h) = c.meanR g :=
+      congrArg c.meanR (funext hpt)
+    linarith
+  exact ⟨hm, fun θ => by linarith [hpt θ]⟩
+
+/-- `σ_P²(f) = 2 E_p[f · 𝔉 f] - E_p f²`. -/
+lemma sigma2_eq (f : Θ → ℝ) :
+    c.sigma2 f = 2 * ∑ θ, c.p θ * f θ * Matrix.mulVec c.fundamental f θ - c.vr f := by
+  unfold sigma2 vr
+  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, Finset.mul_sum,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun θ _ => by
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+
+/-- For centred `f`, `σ_P²(f) = ‖h‖² - ‖P h‖²` with `h = 𝔉 f`. -/
+lemma sigma2_eq_norm_sub {f : Θ → ℝ} (hf0 : c.meanR f = 0) :
+    c.sigma2 f = c.vr (Matrix.mulVec c.fundamental f) -
+      c.vr (c.opPr (Matrix.mulVec c.fundamental f)) := by
+  obtain ⟨-, hfh⟩ := c.fundamental_spec hf0
+  rw [c.sigma2_eq]
+  set h := Matrix.mulVec c.fundamental f
+  have hf' : ∀ θ, f θ = h θ - c.opPr h θ := fun θ => (hfh θ).symm
+  have hsym := c.sum_mul_opPr_symm h h
+  unfold vr
+  simp only [hf']
+  have e1 : ∑ θ, c.p θ * (h θ - c.opPr h θ) * h θ =
+      ∑ θ, c.p θ * h θ ^ 2 - ∑ θ, c.p θ * c.opPr h θ * h θ := by
+    rw [← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun θ _ => by ring
+  have e2 : ∑ θ, c.p θ * (h θ - c.opPr h θ) ^ 2 =
+      ∑ θ, c.p θ * h θ ^ 2 - 2 * ∑ θ, c.p θ * h θ * c.opPr h θ +
+        ∑ θ, c.p θ * c.opPr h θ ^ 2 := by
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun θ _ => by ring
+  rw [e1, e2, hsym]
+  ring
 
 /-- `σ_P²(f) ≥ 0`.
 
 Proof plan: on centred functions `𝔉 = (Id - P)⁻¹` and `2𝔉 - Id = (Id + P)(Id - P)⁻¹`, whose
 quadratic form is nonnegative because `Id + P ≥ 0` and `Id - P > 0` commute. -/
 theorem sigma2_nonneg (hf : c.IsCenteredUnit f) : 0 ≤ c.sigma2 f := by
-  sorry
+  rw [c.sigma2_eq_norm_sub hf.2]
+  have h := c.sum_sq_opPr_le (Matrix.mulVec c.fundamental f)
+  unfold vr
+  linarith
 
 /-- `σ_P²(f) + E_p f² ≤ 1 / (2 γ)` (from `σ² ≤ c₊ V`, Lemma F.1(a), and `V ≤ 1/4`).
 
@@ -213,79 +427,99 @@ for `f = y°` with `y ∈ [0, 1]`; the hypothesis used is `|f| ≤ 1`, so the bo
 with `E_p f² ≤ 1/4` as an extra hypothesis. -/
 theorem sigma2_add_vr_le (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) :
     c.sigma2 f + c.vr f ≤ 1 / (2 * c.γ) := by
+  obtain ⟨hm, hfh⟩ := c.fundamental_spec hf.2
+  rw [c.sigma2_eq]
+  set h := Matrix.mulVec c.fundamental f
+  set S := ∑ θ, c.p θ * f θ * h θ with hS
+  set H := ∑ θ, c.p θ * h θ ^ 2 with hH
+  have hγ := c.γ_pos
+  have hV0 : 0 ≤ c.vr f := Finset.sum_nonneg fun θ _ => mul_nonneg (c.p_pos θ).le (sq_nonneg _)
+  -- `γ ‖h‖² ≤ ⟨f, h⟩`, from the spectral gap and `f = h - P h`
+  have hlow : c.γ * H ≤ S := by
+    have hgap := c.gap_upper h hm
+    have e : S = H - ∑ θ, c.p θ * h θ * ∑ θ', c.P θ θ' * h θ' := by
+      rw [hS, hH, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun θ _ => ?_
+      rw [← hfh θ]
+      simp only [opPr]
+      ring
+    rw [e]
+    linarith
+  -- Cauchy–Schwarz: `⟨f, h⟩² ≤ ‖f‖² ‖h‖²`
+  have hcs : S ^ 2 ≤ c.vr f * H :=
+    weighted_cauchy_schwarz Finset.univ c.p f h (fun θ _ => (c.p_pos θ).le)
+  have key : c.γ * S ≤ c.vr f := by
+    rcases le_or_lt S 0 with h0 | h0
+    · nlinarith
+    · have h1 : S * (c.γ * S) ≤ S * c.vr f := by
+        calc S * (c.γ * S) = c.γ * S ^ 2 := by ring
+          _ ≤ c.γ * (c.vr f * H) := mul_le_mul_of_nonneg_left hcs hγ.le
+          _ = (c.γ * H) * c.vr f := by ring
+          _ ≤ S * c.vr f := mul_le_mul_of_nonneg_right hlow hV0
+      exact le_of_mul_le_mul_left h1 h0
+  have h2 : 2 * S ≤ 1 / (2 * c.γ) := by
+    rw [le_div_iff₀ (by linarith)]
+    nlinarith
+  linarith
+
+/-- The eigenvalue near one at a fixed `ω`, with the uniqueness claim of Lemma F.3.
+
+For `|ω| ≤ γ/16`, `𝖪_ω` has an eigenvalue `λ` with `|λ - 1| ≤ 2 ω² (σ² + V)`, and every eigenvalue
+`μ` with `|μ - 1| < γ/2` equals `λ`.
+
+Proof plan (the paper's, at the single point `r = iω`; no complex analysis is needed). Split
+`u = (E_p u) 1 + ψ` with `E_p ψ = 0` and let `D = Π^⊥ 𝖪_ω` on centred functions. For
+`|μ - 1| < γ/2`, `μ - D` is injective, hence invertible, on centred functions, because
+`Re⟨ψ, (Id - P) ψ⟩ ≥ γ ‖ψ‖²` and `‖𝖪_ω - P‖ ≤ |ω| ≤ γ/16`. So an eigenvector `u` has `E_p u ≠ 0`,
+and its eigenvalue is a fixed point of `F(μ) = E_p[𝖪_ω 1] + E_p[c (μ - D)⁻¹ c]` with
+`c = Π^⊥ 𝖪_ω 1`. On the closed disk `|μ - 1| ≤ γ/4`, `F` maps into the disk and is a contraction
+(`ContractingWith`); the bound `|E_p[w (μ - D)⁻¹ w]| ≤ (5/3) ⟨w, (Id - P)⁻¹ w⟩` gives
+`|F(μ) - 1| ≤ 2 ω² (σ² + V)`. A fixed point with `|μ - 1| < γ/2` satisfies the same bound, so it
+lies in the disk and equals `λ`. -/
+theorem eig_exists (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
+    (hω : |ω| ≤ c.γ / 16) :
+    ∃ lam : ℂ, Module.End.HasEigenvalue (c.opKLin f (ω * I)) lam ∧
+      ‖lam - 1‖ ≤ 2 * ω ^ 2 * (c.sigma2 f + c.vr f) ∧
+      ∀ μ : ℂ, Module.End.HasEigenvalue (c.opKLin f (ω * I)) μ → ‖μ - 1‖ < c.γ / 2 → μ = lam := by
   sorry
 
-/-- The eigenvalue near one (proof of Lemma F.3(i), first three paragraphs).
+/-- The eigenvalue `λ_ω` of `eig_exists`. -/
+def eig (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ} (hω : |ω| ≤ c.γ / 16) : ℂ :=
+  Classical.choose (c.eig_exists f hf hV hω)
 
-For `|r| < γ/12` there is an eigenvalue `λ(r)` of `𝖪(r)`, holomorphic in `r`, with
-`|λ(r) - 1| ≤ 2|r|²(σ² + V)`, which is the only eigenvalue in the closed disk of radius `γ/4`
-around one, and `(λ(r) - 1)/r² → σ²/2` as `r → 0`.
+lemma eig_props (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ} (hω : |ω| ≤ c.γ / 16) :
+    Module.End.HasEigenvalue (c.opKLin f (ω * I)) (c.eig f hf hV hω) ∧
+      ‖c.eig f hf hV hω - 1‖ ≤ 2 * ω ^ 2 * (c.sigma2 f + c.vr f) ∧
+      ∀ μ : ℂ, Module.End.HasEigenvalue (c.opKLin f (ω * I)) μ → ‖μ - 1‖ < c.γ / 2 →
+        μ = c.eig f hf hV hω :=
+  Classical.choose_spec (c.eig_exists f hf hV hω)
 
-Proof plan (the paper's): the Schur-complement fixed-point map
-`F_r(λ) = E_p[𝖪(r)1] + E_p[c(r) (λ - D(r))⁻¹ c(r)]` maps the disk into itself and is a
-contraction (Banach's theorem, `ContractingWith.fixedPoint`); the iterates are holomorphic in `r`
-and converge uniformly (`TendstoLocallyUniformlyOn.differentiableOn`); the quadratic-form bound
-`|E_p[w (λ - D)⁻¹ w]| ≤ (5/3)⟨w, (Id - P)⁻¹ w⟩` gives the bound on `|λ(r) - 1|`; continuity at
-`r = 0` gives the limit. -/
-theorem eig_spec (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) :
-    ∃ eig : ℂ → ℂ,
-      DifferentiableOn ℂ eig (Metric.ball 0 (c.γ / 12)) ∧
-      (∀ r ∈ Metric.ball (0 : ℂ) (c.γ / 12),
-        Module.End.HasEigenvalue (c.opKLin f r) (eig r) ∧
-        ‖eig r - 1‖ ≤ 2 * ‖r‖ ^ 2 * (c.sigma2 f + c.vr f) ∧
-        ∀ μ : ℂ, Module.End.HasEigenvalue (c.opKLin f r) μ → ‖μ - 1‖ ≤ c.γ / 4 → μ = eig r) ∧
-      Filter.Tendsto (fun r => (eig r - 1) / r ^ 2) (nhdsWithin 0 {0}ᶜ)
-        (nhds ((c.sigma2 f : ℂ) / 2)) := by
-  sorry
+/-- Lemma F.3(i): `|λ_ω - 1 + σ² ω²/2| ≤ 1000 (σ² + V) |ω|³ / γ`.
 
-/-- The eigenvalue `λ(r)` of `eig_spec`. -/
-def eig (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) : ℂ → ℂ :=
-  Classical.choose (c.eig_spec f hf hV)
-
-lemma eig_props (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) :
-    DifferentiableOn ℂ (c.eig f hf hV) (Metric.ball 0 (c.γ / 12)) ∧
-      (∀ r ∈ Metric.ball (0 : ℂ) (c.γ / 12),
-        Module.End.HasEigenvalue (c.opKLin f r) (c.eig f hf hV r) ∧
-        ‖c.eig f hf hV r - 1‖ ≤ 2 * ‖r‖ ^ 2 * (c.sigma2 f + c.vr f) ∧
-        ∀ μ : ℂ, Module.End.HasEigenvalue (c.opKLin f r) μ → ‖μ - 1‖ ≤ c.γ / 4 →
-          μ = c.eig f hf hV r) ∧
-      Filter.Tendsto (fun r => (c.eig f hf hV r - 1) / r ^ 2) (nhdsWithin 0 {0}ᶜ)
-        (nhds ((c.sigma2 f : ℂ) / 2)) :=
-  Classical.choose_spec (c.eig_spec f hf hV)
-
-/-- Lemma F.3(i): `|λ_ω - 1 + σ²ω²/2| ≤ 33 (σ² + V) |ω|³ / γ` for `|ω| ≤ γ/16`.
-
-Proof plan: `g(r) = λ(r) - 1 - (σ²/2) r²` is holomorphic on the disk of radius `γ/12` with
-`g(0) = g'(0) = g''(0) = 0` (from the bound and the limit in `eig_spec`), so
-`g = r³ h` with `h = dslope (dslope (dslope g 0) 0) 0` holomorphic (`sub_smul_dslope`,
-`differentiableOn_dslope`). The maximum modulus principle on the disk of radius `γ/13`
-(`Complex.norm_le_of_forall_mem_frontier_norm_le`) and `|g| ≤ (2(σ²+V) + σ²/2) |r|²` there give
-`|g(iω)| ≤ 13 (5σ²/2 + 2V) |ω|³ / γ ≤ 33 (σ² + V) |ω|³ / γ`. -/
+Proof plan (a direct expansion of the fixed-point equation at `r = iω`):
+`λ - 1 = (E_p[𝖪_ω 1] - 1) + E_p[c (λ - D)⁻¹ c]`.
+* With `χ̃ = (iω/2) f + O(ω² f²)`, `E_p[𝖪_ω 1] - 1 = -(ω²/4)(V + ⟨f, P f⟩) + O(|ω|³ V)`, and
+  `c = (iω/2)(Id + P) f + e` with `‖e‖ = O(ω² V^{1/2})`.
+* With `R₀ = (Id - P)⁻¹` on centred functions (`𝔉` there) and `g = (Id + P) f`, the resolvent
+  identity `(λ - D)⁻¹ - R₀ = (λ - D)⁻¹ E R₀`, with `‖E‖ ≤ |λ - 1| + ‖𝖪_ω - P‖ = O(|ω|)`, and the
+  quadratic-form bound give `E_p[c (λ - D)⁻¹ c] = -(ω²/4) ⟨g, R₀ g⟩ + O((σ² + V) |ω|³ / γ)`;
+  here `⟨g, R₀ g⟩ ≤ 2σ²`.
+* `V + ⟨f, P f⟩ + ⟨g, R₀ g⟩ = 2σ²` exactly (with `h = 𝔉 f`: `R₀ g = 2h - f`). -/
 theorem eig_cubic (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
     (hω : |ω| ≤ c.γ / 16) :
-    ‖c.eig f hf hV (ω * I) - 1 + (c.sigma2 f : ℂ) * (ω : ℂ) ^ 2 / 2‖ ≤
-      33 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ := by
-  sorry
-
-/-- `λ_ω` is the only eigenvalue of `𝖪_ω` within `γ/2` of one.
-
-Proof plan: for `|μ - 1| < γ/2` and `|ω| ≤ γ/16`, `μ - D(iω)` is invertible on centred
-functions, so an eigenvector of `μ` has nonzero mean and `μ` is a fixed point of `F_{iω}`; the
-bound on `F_{iω}` puts `μ` in the disk of radius `γ/4`, where `eig_spec` gives `μ = λ_ω`. -/
-theorem eig_unique_half (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
-    (hω : |ω| ≤ c.γ / 16) (μ : ℂ) (hμ : Module.End.HasEigenvalue (c.opKLin f (ω * I)) μ)
-    (h : ‖μ - 1‖ < c.γ / 2) : μ = c.eig f hf hV (ω * I) := by
+    ‖c.eig f hf hV hω - 1 + (c.sigma2 f : ℂ) * (ω : ℂ) ^ 2 / 2‖ ≤
+      1000 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ := by
   sorry
 
 /-- `λ_ω` is a simple eigenvalue: its generalized eigenspace is one-dimensional.
 
-Proof plan: the eigenvectors of `λ_ω` normalized by `E_p φ = 1` are unique, and the bilinear
-complement `{v : E_p[φ v] = 0}` is invariant under `𝖪_ω` (bilinear symmetry of `𝖪_ω`), does not
-contain `φ` (`E_p φ² ≠ 0`), and `𝖪_ω - λ_ω` is injective on it. -/
+Proof plan: the eigenvectors of `λ_ω` normalized by `E_p φ = 1` are unique (`eig_exists`), the
+bilinear complement `{v : E_p[φ v] = 0}` is invariant under `𝖪_ω` (bilinear symmetry of `𝖪_ω`),
+does not contain `φ` (`E_p φ² ≠ 0`), and `𝖪_ω - λ_ω` is injective on it. -/
 theorem eig_simple (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
     (hω : |ω| ≤ c.γ / 16) :
     Module.finrank ℂ
-      (Module.End.maxGenEigenspace (c.opKLin f (ω * I)) (c.eig f hf hV (ω * I))) = 1 := by
+      (Module.End.maxGenEigenspace (c.opKLin f (ω * I)) (c.eig f hf hV hω)) = 1 := by
   sorry
 
 /-- The decomposition of the characteristic function, with Lemma F.3(ii) and (iii).
@@ -294,12 +528,12 @@ Proof plan: with `φ` the eigenvector of `λ_ω` and `Π_ω v = (E_p[φ v] / E_p
 `a = E_p[χ_ω Π_ω χ_ω]` and `b_k = E_p[χ_ω 𝖪_ω^k (Id - Π_ω) χ_ω]`. Then (ii) follows from
 `φ = 1 + ψ` with `‖ψ‖ ≤ C |ω| V^{1/2} / γ`, and (iii) from a similarity between `𝖪_ω` on
 `range (Id - Π_ω)` and an operator on centred functions of norm at most `1 - γ*/2`
-(`‖P|L²₀‖ ≤ 1 - γ*`, `‖𝖪_ω - P‖ ≤ 2.2 |ω|` and `‖[P, Π_ω]‖ = ‖[P - 𝖪_ω, Π_ω]‖ = O(|ω|)`). -/
+(`‖P|L²₀‖ ≤ 1 - γ*`, `‖𝖪_ω - P‖ ≤ |ω|` and `[P, Π_ω] = [P - 𝖪_ω, Π_ω]`). -/
 theorem decomposition (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
-    (hω : |ω| ≤ c.γs / 16) :
+    (hω : |ω| ≤ c.γ / 16) (hωs : |ω| ≤ c.γs / 16) :
     ∃ (a : ℂ) (b : ℕ → ℂ),
       (∀ k : ℕ, c.bil (twist f (ω * I)) ((c.opK f (ω * I))^[k] (twist f (ω * I))) =
-        c.eig f hf hV (ω * I) ^ k * a + b k) ∧
+        c.eig f hf hV hω ^ k * a + b k) ∧
       ‖a - 1‖ ≤ 1000 * (|ω| / c.γ + ω ^ 2 * c.vr f) ∧
       ∀ k : ℕ, ‖b k‖ ≤ 1000 * Real.sqrt (c.vr f) * |ω| / c.γs ^ 2 * (1 - c.γs / 2) ^ (k + 1) := by
   sorry
@@ -348,41 +582,24 @@ theorem lemma_F3 :
   have hγs : c.γs ≤ c.γ := min_le_left _ _
   have hγs0 : 0 < c.γs := lt_min c.γ_pos c.γm_pos
   have hω' : |ω| ≤ c.γ / 16 := le_trans hω (by linarith)
-  have hnorm : ‖(ω : ℂ) * I‖ = |ω| := by
-    rw [norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]
-  have hr : (ω : ℂ) * I ∈ Metric.ball (0 : ℂ) (c.γ / 12) := by
-    rw [Metric.mem_ball, dist_zero_right, hnorm]
-    linarith
-  obtain ⟨-, hball, -⟩ := c.eig_props f hf hV
-  obtain ⟨hev, hquad, -⟩ := hball _ hr
+  obtain ⟨hev, hquad, huniq⟩ := c.eig_props f hf hV hω'
+  have hsum : c.sigma2 f + c.vr f ≤ 1 / (2 * c.γ) := c.sigma2_add_vr_le f hf hV
   have hσ0 : 0 ≤ c.sigma2 f := c.sigma2_nonneg f hf
   have hV0 : 0 ≤ c.vr f := Finset.sum_nonneg fun θ _ => mul_nonneg (c.p_pos θ).le (sq_nonneg _)
-  have hsum : c.sigma2 f + c.vr f ≤ 1 / (2 * c.γ) := c.sigma2_add_vr_le f hf hV
-  refine ⟨c.eig f hf hV ((ω : ℂ) * I), hev, ?_, ?_, c.eig_simple f hf hV hω', ?_⟩
-  · -- `‖λ - 1‖ ≤ 2 ω² (σ² + V) ≤ 2 (γ/16)² / (2 γ) = γ/256 < γ/2`
-    rw [hnorm] at hquad
-    have hω2 : |ω| ^ 2 ≤ (c.γ / 16) ^ 2 := pow_le_pow_left₀ (abs_nonneg ω) hω' 2
-    calc ‖c.eig f hf hV ((ω : ℂ) * I) - 1‖ ≤ 2 * |ω| ^ 2 * (c.sigma2 f + c.vr f) := hquad
+  refine ⟨c.eig f hf hV hω', hev, ?_, huniq, c.eig_simple f hf hV hω', ?_⟩
+  · -- `‖λ - 1‖ ≤ 2 ω² (σ² + V) ≤ 2 (γ/16)² / (2γ) = γ/256 < γ/2`
+    have hω2 : ω ^ 2 ≤ (c.γ / 16) ^ 2 := by
+      have h := pow_le_pow_left₀ (abs_nonneg ω) hω' 2
+      rwa [sq_abs] at h
+    calc ‖c.eig f hf hV hω' - 1‖ ≤ 2 * ω ^ 2 * (c.sigma2 f + c.vr f) := hquad
       _ ≤ 2 * (c.γ / 16) ^ 2 * (1 / (2 * c.γ)) :=
           mul_le_mul (by linarith) hsum (by linarith) (by positivity)
       _ = c.γ / 256 := by field_simp; ring
       _ < c.γ / 2 := by linarith
-  · intro μ hμ h
-    exact c.eig_unique_half f hf hV hω' μ hμ h
-  · obtain ⟨a, b, hdec, ha, hb⟩ := c.decomposition f hf hV hω
-    refine ⟨a, b, fun k => ?_, ?_, ha, hb⟩
-    · rw [c.charFun_eq_bil f ω k]
-      exact hdec k
-    · calc ‖c.eig f hf hV ((ω : ℂ) * I) - 1 + (c.asympVar y : ℂ) * (ω : ℂ) ^ 2 / 2‖
-          ≤ 33 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ := c.eig_cubic f hf hV hω'
-        _ ≤ 1000 * (c.asympVar y + c.var y) * |ω| ^ 3 / c.γ := by
-            change 33 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ ≤
-              1000 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ
-            have h1 : 0 ≤ (c.sigma2 f + c.vr f) * |ω| ^ 3 :=
-              mul_nonneg (by linarith) (by positivity)
-            rw [mul_assoc 33, mul_assoc 1000]
-            exact div_le_div_of_nonneg_right (by nlinarith) hγ.le
-
+  · obtain ⟨a, b, hdec, ha, hb⟩ := c.decomposition f hf hV hω' hω
+    refine ⟨a, b, fun k => ?_, c.eig_cubic f hf hV hω', ha, hb⟩
+    rw [c.charFun_eq_bil f ω k]
+    exact hdec k
 end
 
 end BridgeBounds
