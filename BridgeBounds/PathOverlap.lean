@@ -6,6 +6,7 @@ Authors: Anonymous
 module
 
 public import BridgeBounds.EdgeOverlap
+public import BridgeBounds.OverlapPointwise
 public import BridgeBounds.Path
 
 /-!
@@ -39,13 +40,14 @@ variable {w : Θ → ℝ} {s : ι → ℝ} {P : ι → Θ → ℝ}
 
 /-- `I⁽²⁾_ij = E_ν[2 p_i p_j / (p_i + p_j)]`, the normalized two-sample overlap with equal
 fractions (`overlapI2_eq`). -/
-def overlapI2 (w : Θ → ℝ) (P : ι → Θ → ℝ) (i j : ι) : ℝ :=
+noncomputable def overlapI2 (w : Θ → ℝ) (P : ι → Θ → ℝ) (i j : ι) : ℝ :=
   ∑ θ, w θ * (2 * (P i θ * P j θ / (P i θ + P j θ)))
 
 /-- The Bhattacharyya coefficient `BC_ij = E_ν[(p_i p_j)^{1/2}]`. -/
-def bhattacharyya (w : Θ → ℝ) (P : ι → Θ → ℝ) (i j : ι) : ℝ :=
+noncomputable def bhattacharyya (w : Θ → ℝ) (P : ι → Θ → ℝ) (i j : ι) : ℝ :=
   ∑ θ, w θ * Real.sqrt (P i θ * P j θ)
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- With equal fractions, `I⁽²⁾_ij = 4 H⁽²⁾_ij`. -/
 theorem overlapI2_eq {i j : ι} (hsij : s i = s j) (hs : 0 < s i) :
     overlapI2 w P i j = 4 * twoSampleOverlap w s P i j := by
@@ -64,12 +66,14 @@ theorem overlapI2_eq {i j : ι} (hsij : s i = s j) (hs : 0 < s i) :
     field_simp
     ring
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- `I⁽²⁾_ij ≤ BC_ij`. -/
 theorem overlapI2_le_bhattacharyya (hw : ∀ θ, 0 ≤ w θ) (hP : ∀ k θ, 0 ≤ P k θ) (i j : ι) :
     overlapI2 w P i j ≤ bhattacharyya w P i j :=
   Finset.sum_le_sum fun θ _ =>
     mul_le_mul_of_nonneg_left (two_harmonic_le_sqrt (hP i θ) (hP j θ)) (hw θ)
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- `BC_ij² ≤ I⁽²⁾_ij`, by the Cauchy–Schwarz inequality
 `(E[(p_i p_j)^{1/2}])² ≤ E[2 p_i p_j / (p_i + p_j)] E[(p_i + p_j) / 2]`. -/
 theorem bhattacharyya_sq_le_overlapI2 (hw : ∀ θ, 0 ≤ w θ) (hP : ∀ k θ, 0 ≤ P k θ)
@@ -93,7 +97,6 @@ theorem bhattacharyya_sq_le_overlapI2 (hw : ∀ θ, 0 ≤ w θ) (hP : ∀ k θ, 
       rw [← Real.sqrt_mul (hx0 θ)]
       congr 1
       field_simp
-      ring
   have hcs := weighted_cauchy_schwarz Finset.univ w
     (fun θ => Real.sqrt (2 * (P i θ * P j θ / (P i θ + P j θ))))
     (fun θ => Real.sqrt ((P i θ + P j θ) / 2)) (fun θ _ => hw θ)
@@ -169,7 +172,7 @@ theorem path_resistance_two_sided (hn : 0 < n) (hw : ∀ θ, 0 ≤ w θ) (hP : �
         pathEdge s (overlapMat w s P) i ∧
       pathEdge s (overlapMat w s P) i ≤ overlapI2 w P i.castSucc i.succ / (2 * (n + 1)) := by
     intro i
-    have hne : i.castSucc ≠ i.succ := (Fin.castSucc_lt_succ i).ne
+    have hne : i.castSucc ≠ i.succ := ne_of_lt Fin.castSucc_lt_succ
     have hss : s i.castSucc = s i.succ := by rw [hs, hs]
     have hI2 := overlapI2_eq (w := w) (P := P) hss (hs' _)
     have hle := edgeOverlap_le hw hs' hP hne

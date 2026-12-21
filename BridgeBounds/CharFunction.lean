@@ -2271,7 +2271,7 @@ lemma nrm_kc_sub_gc_le (hf : c.IsCenteredUnit f) {ω : ℝ} (hω1 : |ω| ≤ 1) 
 `X = ‖x₀‖`, and the norms `Ne`, `N0`, `Nz`, `Nr`, `Np` of `e`, `ψ₀`, `z`, `r`, `ψ`. -/
 lemma cubic_arith {γ a ω V v S X Ne N0 Nz Nr Np A Be Bz : ℝ}
     (hγ : 0 < γ) (hγ1 : γ ≤ 1) (ha0 : 0 ≤ a) (ha : a ≤ γ / 16) (hV0 : 0 ≤ V) (hv0 : 0 ≤ v)
-    (hvsq : v ^ 2 = V) (hS0 : 0 ≤ S) (hX0 : 0 ≤ X) (hNe0 : 0 ≤ Ne) (hNr0 : 0 ≤ Nr)
+    (hvsq : v ^ 2 = V) (hS0 : 0 ≤ S) (hX0 : 0 ≤ X) (_hNe0 : 0 ≤ Ne) (hNr0 : 0 ≤ Nr)
     (hA : A ≤ 1 / 2 * (a ^ 3 * V)) (hBe : Be ≤ Ne * N0) (hBz : Bz ≤ Nz * Nr)
     (hN0 : N0 = a / 2 * X) (hNz : Nz ≤ N0 + Ne / γ) (hNp : Np ≤ 2 * N0 + 2 * (Ne / γ))
     (hNr : Nr ≤ 22 / 5 * a * Np + Ne) (hne : Ne ≤ 3 / 2 * (ω ^ 2 * v))
@@ -2514,55 +2514,55 @@ lemma x0_facts (hf : c.IsCenteredUnit f) {h : Θ → ℝ} (hmh : c.meanR h = 0)
       c.γ * ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 ≤
         ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) := by
   have hV0 : 0 ≤ c.vr f := Finset.sum_nonneg fun θ _ => mul_nonneg (c.p_pos θ).le (sq_nonneg _)
-have hPh : ∀ θ, c.opPr h θ = h θ - f θ := fun θ => by linarith [hhf θ]
-have hx0P : ∀ θ, c.opPr (fun θ => 2 * h θ - f θ) θ = 2 * c.opPr h θ - c.opPr f θ := by
-  intro θ
-  unfold opPr
-  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun θ' _ => by ring
-have hx0g : ∀ θ, (2 * h θ - f θ) - c.opPr (fun θ => 2 * h θ - f θ) θ = f θ + c.opPr f θ := by
-  intro θ; rw [hx0P, hPh]; ring
-have hmx0 : ∑ θ, c.p θ * (2 * h θ - f θ) = 0 := by
-  have e : ∑ θ, c.p θ * (2 * h θ - f θ) = 2 * c.meanR h - c.meanR f := by
-    unfold meanR
+  have hPh : ∀ θ, c.opPr h θ = h θ - f θ := fun θ => by linarith [hhf θ]
+  have hx0P : ∀ θ, c.opPr (fun θ => 2 * h θ - f θ) θ = 2 * c.opPr h θ - c.opPr f θ := by
+    intro θ
+    unfold opPr
     rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun θ _ => by ring
-  rw [e, hmh, hf.2]; ring
-have hsymfh : ∑ θ, c.p θ * f θ * c.opPr h θ = ∑ θ, c.p θ * c.opPr f θ * h θ :=
-  c.sum_mul_opPr_symm f h
-have hG : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
-    2 * c.sigma2 f - c.vr f - ∑ θ, c.p θ * f θ * c.opPr f θ := by
-  have e1 : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
-      2 * ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 +
-        2 * ∑ θ, c.p θ * c.opPr f θ * h θ - ∑ θ, c.p θ * f θ * c.opPr f θ := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
-      ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun θ _ => by ring
-  have e2 : ∑ θ, c.p θ * c.opPr f θ * h θ = ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 := by
-    rw [← hsymfh, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun θ _ => by rw [hPh θ]; ring
-  rw [e1, e2, hσ]
-  unfold vr
-  ring
-have hSpf : -c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := by
-  have h1 := c.gap_lower f hf.2
-  have hγm := c.γm_pos
-  have h2 : (-1 + c.γm) * c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := h1
-  linarith only [h2, mul_nonneg c.γm_pos.le hV0]
-have hx0n : c.γ * ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 ≤
-    ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) := by
-  have hg := c.gap_upper (fun θ => 2 * h θ - f θ) hmx0
-  beta_reduce at hg
-  have e : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
-      ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 -
-        ∑ θ, c.p θ * (2 * h θ - f θ) * ∑ θ', c.P θ θ' * (2 * h θ' - f θ') := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun θ _ => ?_
-    rw [← hx0g θ]
-    simp only [opPr]
+    exact Finset.sum_congr rfl fun θ' _ => by ring
+  have hx0g : ∀ θ, (2 * h θ - f θ) - c.opPr (fun θ => 2 * h θ - f θ) θ = f θ + c.opPr f θ := by
+    intro θ; rw [hx0P, hPh]; ring
+  have hmx0 : ∑ θ, c.p θ * (2 * h θ - f θ) = 0 := by
+    have e : ∑ θ, c.p θ * (2 * h θ - f θ) = 2 * c.meanR h - c.meanR f := by
+      unfold meanR
+      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun θ _ => by ring
+    rw [e, hmh, hf.2]; ring
+  have hsymfh : ∑ θ, c.p θ * f θ * c.opPr h θ = ∑ θ, c.p θ * c.opPr f θ * h θ :=
+    c.sum_mul_opPr_symm f h
+  have hG : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
+      2 * c.sigma2 f - c.vr f - ∑ θ, c.p θ * f θ * c.opPr f θ := by
+    have e1 : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
+        2 * ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 +
+          2 * ∑ θ, c.p θ * c.opPr f θ * h θ - ∑ θ, c.p θ * f θ * c.opPr f θ := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
+        ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun θ _ => by ring
+    have e2 : ∑ θ, c.p θ * c.opPr f θ * h θ = ∑ θ, c.p θ * f θ * h θ - ∑ θ, c.p θ * f θ ^ 2 := by
+      rw [← hsymfh, ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun θ _ => by rw [hPh θ]; ring
+    rw [e1, e2, hσ]
+    unfold vr
     ring
-  rw [e]
-  linarith
+  have hSpf : -c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := by
+    have h1 := c.gap_lower f hf.2
+    have hγm := c.γm_pos
+    have h2 : (-1 + c.γm) * c.vr f ≤ ∑ θ, c.p θ * f θ * c.opPr f θ := h1
+    linarith only [h2, mul_nonneg c.γm_pos.le hV0]
+  have hx0n : c.γ * ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 ≤
+      ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) := by
+    have hg := c.gap_upper (fun θ => 2 * h θ - f θ) hmx0
+    beta_reduce at hg
+    have e : ∑ θ, c.p θ * (f θ + c.opPr f θ) * (2 * h θ - f θ) =
+        ∑ θ, c.p θ * (2 * h θ - f θ) ^ 2 -
+          ∑ θ, c.p θ * (2 * h θ - f θ) * ∑ θ', c.P θ θ' * (2 * h θ' - f θ') := by
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun θ _ => ?_
+      rw [← hx0g θ]
+      simp only [opPr]
+      ring
+    rw [e]
+    linarith
   exact ⟨hx0g, hmx0, hG, hSpf, hx0n⟩
 
 set_option maxHeartbeats 800000 in

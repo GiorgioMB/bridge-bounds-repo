@@ -47,19 +47,19 @@ structure TwoSample (ν : Measure Θ) (s₁ s₂ : ℝ) (p g : Θ → ℝ) : Pro
   hg1 : ∫ θ, g θ ∂ν = 1
 
 /-- `π_t = s₂ e^t g / (s₁ p + s₂ e^t g)`, the responsibility at `c* + t`. -/
-def respT (s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) (θ : Θ) : ℝ :=
+noncomputable def respT (s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) (θ : Θ) : ℝ :=
   s₂ * Real.exp t * g θ / (s₁ * p θ + s₂ * Real.exp t * g θ)
 
 /-- `Var_q(u) = E_q u² - (E_q u)²`. -/
-def varQ (ν : Measure Θ) (q u : Θ → ℝ) : ℝ :=
+noncomputable def varQ (ν : Measure Θ) (q u : Θ → ℝ) : ℝ :=
   ∫ θ, q θ * u θ ^ 2 ∂ν - (∫ θ, q θ * u θ ∂ν) ^ 2
 
 /-- `μ(t) = E W_t = N (s₂ E_g[1 - π_t] - s₁ E_p[π_t])`. -/
-def meanW (ν : Measure Θ) (N s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) : ℝ :=
+noncomputable def meanW (ν : Measure Θ) (N s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) : ℝ :=
   N * (s₂ * ∫ θ, g θ * (1 - respT s₁ s₂ p g t θ) ∂ν - s₁ * ∫ θ, p θ * respT s₁ s₂ p g t θ ∂ν)
 
 /-- `v(t) = Var W_t = N (s₂ Var_g(π_t) + s₁ Var_p(π_t))`. -/
-def varW (ν : Measure Θ) (N s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) : ℝ :=
+noncomputable def varW (ν : Measure Θ) (N s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) : ℝ :=
   N * (s₂ * varQ ν g (respT s₁ s₂ p g t) + s₁ * varQ ν p (respT s₁ s₂ p g t))
 
 variable {ν : Measure Θ} {s₁ s₂ : ℝ} {p g : Θ → ℝ}
@@ -86,7 +86,7 @@ lemma abs_shift_sub_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (t : ℝ) :
     have hs : t ≤ Real.sinh t := Real.self_le_sinh_iff.2 ht
     rw [abs_of_nonneg ht, abs_le]
     constructor <;> linarith
-  · have hr1 : Real.exp t < 1 := Real.exp_lt_one.2 ht
+  · have hr1 : Real.exp t < 1 := Real.exp_lt_one_iff.2 ht
     have hdr : Real.exp t ≤ 1 + (Real.exp t - 1) * x := by nlinarith
     have hd1 : 1 + (Real.exp t - 1) * x ≤ 1 := by nlinarith
     have hdpos : 0 < 1 + (Real.exp t - 1) * x := lt_of_lt_of_le hr hdr
@@ -130,13 +130,14 @@ lemma abs_shiftMap_sub_le {x y : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 �
   have e : Real.exp t * x / (1 + (Real.exp t - 1) * x) -
       Real.exp t * y / (1 + (Real.exp t - 1) * y) =
       Real.exp t * (x - y) / ((1 + (Real.exp t - 1) * x) * (1 + (Real.exp t - 1) * y)) := by
-    field_simp
+    rw [div_sub_div _ _ hdx0.ne' hdy0.ne']
+    congr 1
     ring
   -- `e^t / min(1, e^t)² = e^{|t|}`
   have hkey : Real.exp t / min 1 (Real.exp t) ^ 2 = Real.exp |t| := by
     rcases le_total 0 t with h | h
     · rw [min_eq_left (Real.one_le_exp h), abs_of_nonneg h]; ring
-    · rw [min_eq_right (Real.exp_le_one.2 h), abs_of_nonpos h, Real.exp_neg]
+    · rw [min_eq_right (Real.exp_le_one_iff.2 h), abs_of_nonpos h, Real.exp_neg]
       field_simp
   rw [e, abs_div, abs_mul, abs_of_pos hr, abs_of_pos (mul_pos hdx0 hdy0)]
   rw [← hkey, div_le_iff₀ (mul_pos hdx0 hdy0)]
@@ -161,13 +162,23 @@ lemma shiftMap_neg_shiftMap {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (t : ℝ) 
   have hd : 0 < 1 + (Real.exp t - 1) * x := by
     rcases le_total 1 (Real.exp t) with h | h <;> nlinarith
   have hinv : Real.exp (-t) * Real.exp t = 1 := by rw [← Real.exp_add]; simp
+  have hdne : 1 + (Real.exp t - 1) * x ≠ 0 := hd.ne'
   have hd' : 1 + (Real.exp (-t) - 1) * (Real.exp t * x / (1 + (Real.exp t - 1) * x)) =
       1 / (1 + (Real.exp t - 1) * x) := by
-    field_simp
+    rw [eq_div_iff hdne, add_mul, one_mul, mul_assoc, div_mul_cancel₀ _ hdne]
     linear_combination x * hinv
-  rw [hd']
-  field_simp
-  linear_combination x * hinv
+  rw [hd', div_div_eq_mul_div, div_one, mul_assoc, div_mul_cancel₀ _ hdne, ← mul_assoc, hinv,
+    one_mul]
+
+/-- `0 < a + e^t b` for `a, b ≥ 0` with `0 < a + b`. -/
+lemma pos_add_exp_mul {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hm : 0 < a + b) (t : ℝ) :
+    0 < a + Real.exp t * b := by
+  rcases eq_or_lt_of_le hb with hb0 | hb0
+  · rw [← hb0, mul_zero, add_zero]
+    rw [← hb0, add_zero] at hm
+    exact hm
+  · have := mul_pos (Real.exp_pos t) hb0
+    linarith
 
 /-! ### Pointwise facts and integrability -/
 
@@ -184,6 +195,7 @@ lemma respT_le_one (h : TwoSample ν s₁ s₂ p g) (t : ℝ) (θ : Θ) : respT 
   · rw [← hD, div_zero]; exact zero_le_one
   · rw [div_le_one hD]; linarith
 
+omit [MeasurableSpace Θ] in
 lemma respT_zero : respT s₁ s₂ p g 0 = respStar s₁ s₂ p g := by
   funext θ; simp [respT, respStar]
 
@@ -199,7 +211,7 @@ lemma integrable_mul_bdd {q u : Θ → ℝ} {C : ℝ} (hqi : Integrable q ν) (h
   rw [norm_mul, Real.norm_eq_abs (u θ)]
   calc ‖q θ‖ * |u θ| ≤ ‖q θ‖ * C := mul_le_mul_of_nonneg_left (hu θ) (norm_nonneg _)
     _ = C * ‖q θ‖ := mul_comm _ _
-    _ ≤ ‖C * ‖q θ‖‖ := le_norm_self _
+    _ ≤ ‖C * ‖q θ‖‖ := by rw [Real.norm_eq_abs]; exact le_abs_self _
 
 /-- `s₂ g (1 - π_t) - s₁ p π_t = -(e^t - 1) s₁ s₂ p g / (s₁ p + s₂ e^t g)`. -/
 lemma mean_integrand_eq (h : TwoSample ν s₁ s₂ p g) (t : ℝ) (θ : Θ) :
@@ -220,7 +232,12 @@ lemma mean_integrand_eq (h : TwoSample ν s₁ s₂ p g) (t : ℝ) (θ : Θ) :
       · exact absurd h1 h.hs₁.ne'
       · exact h1
     simp [hp', hg']
-  · field_simp
+  · have hDne := hD.ne'
+    have h1 : 1 - s₂ * Real.exp t * g θ / (s₁ * p θ + s₂ * Real.exp t * g θ) =
+        s₁ * p θ / (s₁ * p θ + s₂ * Real.exp t * g θ) := by
+      rw [eq_div_iff hDne, sub_mul, one_mul, div_mul_cancel₀ _ hDne]
+      ring
+    rw [h1]
     ring
 
 /-- The paper's form of the integrand of part (a):
@@ -237,10 +254,8 @@ lemma paper_integrand_eq (h : TwoSample ν s₁ s₂ p g) (t : ℝ) (θ : Θ) :
     have hg : s₂ * g θ = 0 := by linarith
     rw [hp, hg]; simp
   · have hD : 0 < s₁ * p θ + s₂ * Real.exp t * g θ := by
-      have := Real.exp_pos t
-      rcases eq_or_lt_of_le hb with hb0 | hb0
-      · rw [← hb0, zero_add] at hm; nlinarith
-      · nlinarith
+      rw [show s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) by ring]
+      exact pos_add_exp_mul ha hb hm t
     have hden : 1 + (Real.exp t - 1) * (s₂ * g θ / (s₁ * p θ + s₂ * g θ)) =
         (s₁ * p θ + s₂ * Real.exp t * g θ) / (s₁ * p θ + s₂ * g θ) := by
       field_simp
@@ -252,7 +267,7 @@ lemma paper_integrand_eq (h : TwoSample ν s₁ s₂ p g) (t : ℝ) (θ : Θ) :
 /-! ### Part (a) -/
 
 /-- `J(t) = ∫ s₁ s₂ p g / (s₁ p + s₂ e^t g)`, so that `μ(t) = -N (e^t - 1) J(t)`. -/
-def jT (ν : Measure Θ) (s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) : ℝ :=
+noncomputable def jT (ν : Measure Θ) (s₁ s₂ : ℝ) (p g : Θ → ℝ) (t : ℝ) : ℝ :=
   ∫ θ, s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * Real.exp t * g θ) ∂ν
 
 lemma integrable_jT_integrand (h : TwoSample ν s₁ s₂ p g) (t : ℝ) :
@@ -320,8 +335,8 @@ lemma jT_bounds (h : TwoSample ν s₁ s₂ p g) (t : ℝ) :
       have hg : s₂ * g θ = 0 := by linarith
       simp only [hp, hg, zero_mul, mul_zero, zero_div, le_refl]
     · have hD : 0 < s₁ * p θ + s₂ * Real.exp t * g θ := by
-        have : s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) := by ring
-        rw [this]; nlinarith
+        rw [show s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) by ring]
+        exact pos_add_exp_mul ha hb hm t
       have hmin : min 1 (Real.exp (-t)) * (s₁ * p θ + s₂ * Real.exp t * g θ) ≤
           s₁ * p θ + s₂ * g θ := by
         rcases le_total 1 (Real.exp (-t)) with hc | hc
@@ -353,8 +368,8 @@ lemma jT_bounds (h : TwoSample ν s₁ s₂ p g) (t : ℝ) :
       have hg : s₂ * g θ = 0 := by linarith
       simp only [hp, hg, zero_mul, mul_zero, zero_div, le_refl]
     · have hD : 0 < s₁ * p θ + s₂ * Real.exp t * g θ := by
-        have : s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) := by ring
-        rw [this]; nlinarith
+        rw [show s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) by ring]
+        exact pos_add_exp_mul ha hb hm t
       have hmax : s₁ * p θ + s₂ * g θ ≤
           max 1 (Real.exp (-t)) * (s₁ * p θ + s₂ * Real.exp t * g θ) := by
         rcases le_total 1 (Real.exp (-t)) with hc | hc
@@ -388,7 +403,7 @@ theorem meanW_sign (h : TwoSample ν s₁ s₂ p g) {N : ℝ} (hN : 0 < N)
   · have : 0 < Real.exp t - 1 := by linarith [Real.add_one_lt_exp (ne_of_gt ht)]
     have := mul_pos (mul_pos hN this) hJ
     linarith
-  · have : Real.exp t - 1 < 0 := by linarith [Real.exp_lt_one.2 ht]
+  · have : Real.exp t - 1 < 0 := by linarith [Real.exp_lt_one_iff.2 ht]
     nlinarith [mul_pos hN hJ]
 
 /-- Lemma C.1(a): `N H (1 - e^{-|t|}) ≤ |μ(t)| ≤ N H (e^{|t|} - 1)`. -/
@@ -405,7 +420,7 @@ theorem abs_meanW_bounds (h : TwoSample ν s₁ s₂ p g) {N : ℝ} (hN : 0 ≤ 
   rw [meanW_eq_jT h, abs_mul, abs_mul, abs_neg, abs_of_nonneg hN]
   rcases le_total 0 t with ht | ht
   · have hr1 : 1 ≤ Real.exp t := Real.one_le_exp ht
-    have hc : Real.exp (-t) ≤ 1 := Real.exp_le_one.2 (by linarith)
+    have hc : Real.exp (-t) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
     rw [min_eq_right hc] at hlo
     rw [max_eq_left hc] at hhi
     rw [abs_of_nonneg (by linarith : 0 ≤ Real.exp t - 1), abs_of_nonneg ht,
@@ -419,7 +434,7 @@ theorem abs_meanW_bounds (h : TwoSample ν s₁ s₂ p g) {N : ℝ} (hN : 0 ≤ 
         _ ≤ N * (Real.exp t - 1) * jT ν s₁ s₂ p g t := this
     · have := mul_le_mul_of_nonneg_left hhi (mul_nonneg hN (by linarith : 0 ≤ Real.exp t - 1))
       linarith
-  · have hr1 : Real.exp t ≤ 1 := Real.exp_le_one.2 ht
+  · have hr1 : Real.exp t ≤ 1 := Real.exp_le_one_iff.2 ht
     have hc : 1 ≤ Real.exp (-t) := Real.one_le_exp (by linarith)
     rw [min_eq_left hc] at hlo
     rw [max_eq_right hc] at hhi
@@ -459,17 +474,14 @@ theorem abs_meanW_add_le (h : TwoSample ν s₁ s₂ p g) {N : ℝ} (hN : 0 ≤ 
       have hg : s₂ * g θ = 0 := by linarith
       rw [hp, hg]; simp
     · have hD : 0 < s₁ * p θ + s₂ * Real.exp t * g θ := by
-        have := Real.exp_pos t
-        rcases eq_or_lt_of_le hb with hb0 | hb0
-        · rw [← hb0, zero_add] at hm; nlinarith
-        · nlinarith
+        rw [show s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) by ring]
+        exact pos_add_exp_mul ha hb hm t
       have hden : 1 + (Real.exp t - 1) * (s₂ * g θ / (s₁ * p θ + s₂ * g θ)) =
           (s₁ * p θ + s₂ * Real.exp t * g θ) / (s₁ * p θ + s₂ * g θ) := by
         field_simp
         ring
       rw [hden]
       field_simp
-      ring
   have hbound : ∀ θ, |s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ) *
       ((Real.exp t - 1) / (1 + (Real.exp t - 1) * respStar s₁ s₂ p g θ) - t)| ≤
       (Real.exp |t| - 1 - |t|) * (s₁ * p θ * (s₂ * g θ) / (s₁ * p θ + s₂ * g θ)) := by
@@ -580,11 +592,14 @@ theorem varW_zero (h : TwoSample ν s₁ s₂ p g) (N : ℝ) :
 lemma varQ_le {q u : Θ → ℝ} (hq1 : ∫ θ, q θ ∂ν = 1) (hqi : Integrable q ν)
     (hu : Integrable (fun θ => q θ * u θ) ν) (hu2 : Integrable (fun θ => q θ * u θ ^ 2) ν)
     (c : ℝ) : varQ ν q u ≤ ∫ θ, q θ * (u θ - c) ^ 2 ∂ν := by
+  have hA : Integrable (fun θ => q θ * u θ ^ 2 - 2 * c * (q θ * u θ)) ν := hu2.sub (hu.const_mul _)
+  have hB : Integrable (fun θ => c ^ 2 * q θ) ν := hqi.const_mul _
+  have hC : Integrable (fun θ => 2 * c * (q θ * u θ)) ν := hu.const_mul _
   have e : ∫ θ, q θ * (u θ - c) ^ 2 ∂ν =
       ∫ θ, q θ * u θ ^ 2 ∂ν - 2 * c * ∫ θ, q θ * u θ ∂ν + c ^ 2 * ∫ θ, q θ ∂ν := by
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_sub hu2 (hu.const_mul _),
-      ← integral_add (hu2.sub (hu.const_mul _)) (hqi.const_mul _)]
-    exact integral_congr_ae (ae_of_all _ fun θ => by ring)
+    rw [integral_congr_ae (ae_of_all _ fun θ => (by ring :
+      q θ * (u θ - c) ^ 2 = (q θ * u θ ^ 2 - 2 * c * (q θ * u θ)) + c ^ 2 * q θ)),
+      integral_add hA hB, integral_sub hu2 hC, integral_const_mul, integral_const_mul]
   rw [e, hq1]
   unfold varQ
   nlinarith [sq_nonneg (∫ θ, q θ * u θ ∂ν - c)]
@@ -593,13 +608,14 @@ lemma varQ_le {q u : Θ → ℝ} (hq1 : ∫ θ, q θ ∂ν = 1) (hqi : Integrabl
 lemma varQ_eq {q u : Θ → ℝ} (hq1 : ∫ θ, q θ ∂ν = 1) (hqi : Integrable q ν)
     (hu : Integrable (fun θ => q θ * u θ) ν) (hu2 : Integrable (fun θ => q θ * u θ ^ 2) ν) :
     ∫ θ, q θ * (u θ - ∫ θ, q θ * u θ ∂ν) ^ 2 ∂ν = varQ ν q u := by
-  have e : ∫ θ, q θ * (u θ - ∫ θ, q θ * u θ ∂ν) ^ 2 ∂ν =
-      ∫ θ, q θ * u θ ^ 2 ∂ν - 2 * (∫ θ, q θ * u θ ∂ν) * ∫ θ, q θ * u θ ∂ν +
-        (∫ θ, q θ * u θ ∂ν) ^ 2 * ∫ θ, q θ ∂ν := by
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_sub hu2 (hu.const_mul _),
-      ← integral_add (hu2.sub (hu.const_mul _)) (hqi.const_mul _)]
-    exact integral_congr_ae (ae_of_all _ fun θ => by ring)
-  rw [e, hq1]
+  have hA : Integrable (fun θ => q θ * u θ ^ 2 - 2 * (∫ θ, q θ * u θ ∂ν) * (q θ * u θ)) ν :=
+    hu2.sub (hu.const_mul _)
+  have hB : Integrable (fun θ => (∫ θ, q θ * u θ ∂ν) ^ 2 * q θ) ν := hqi.const_mul _
+  have hC : Integrable (fun θ => 2 * (∫ θ, q θ * u θ ∂ν) * (q θ * u θ)) ν := hu.const_mul _
+  rw [integral_congr_ae (ae_of_all _ fun θ => (by ring :
+      q θ * (u θ - ∫ θ, q θ * u θ ∂ν) ^ 2 =
+        (q θ * u θ ^ 2 - 2 * (∫ θ, q θ * u θ ∂ν) * (q θ * u θ)) + (∫ θ, q θ * u θ ∂ν) ^ 2 * q θ)),
+    integral_add hA hB, integral_sub hu2 hC, integral_const_mul, integral_const_mul, hq1]
   unfold varQ
   ring
 
@@ -622,7 +638,9 @@ lemma cosh_bound_aux {a b r : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 < r) :
     have hrne := hr.ne'
     have key : b * (r * b / (a + r * b) - 1) ^ 2 + a * (r * b / (a + r * b) - 0) ^ 2 =
         a * b * (a + r ^ 2 * b) / (a + r * b) ^ 2 := by
-      field_simp
+      rw [div_sub_one hDne, show r * b - (a + r * b) = -a by ring, neg_div, neg_sq, sub_zero,
+        div_pow, div_pow, mul_div_assoc', mul_div_assoc', div_add_div_same]
+      congr 1
       ring
     have key2 : (r + 2 + r⁻¹) / 4 * (a * b / (a + b)) =
         a * b * (r + 1) ^ 2 / (4 * r * (a + b)) := by
@@ -695,17 +713,14 @@ lemma respT_eq_shift (h : TwoSample ν s₁ s₂ p g) (t : ℝ) (θ : Θ) :
     have hg' : g θ = 0 := (mul_eq_zero.1 hg).resolve_left h.hs₂.ne'
     rw [hp, hg, hg']; simp
   · have hD : 0 < s₁ * p θ + s₂ * Real.exp t * g θ := by
-      have := Real.exp_pos t
-      rcases eq_or_lt_of_le hb with hb0 | hb0
-      · rw [← hb0, zero_add] at hm; nlinarith
-      · nlinarith
+      rw [show s₂ * Real.exp t * g θ = Real.exp t * (s₂ * g θ) by ring]
+      exact pos_add_exp_mul ha hb hm t
     have hden : 1 + (Real.exp t - 1) * (s₂ * g θ / (s₁ * p θ + s₂ * g θ)) =
         (s₁ * p θ + s₂ * Real.exp t * g θ) / (s₁ * p θ + s₂ * g θ) := by
       field_simp
       ring
     rw [hden]
     field_simp
-    ring
 
 /-- A map that moves points of `[0, 1]` by at most a factor `L` multiplies variances by at most
 `L²`. -/
@@ -784,10 +799,10 @@ theorem varW_bounds (h : TwoSample ν s₁ s₂ p g) {N : ℝ} (hN : 0 ≤ N) (t
     have := respT_le_one h 0 θ; rwa [respT_zero] at this
   have hπm : Measurable (respStar s₁ s₂ p g) := by
     have := measurable_respT h 0; rwa [respT_zero] at this
-  have hsq : Real.exp |t| ^ 2 = Real.exp (2 * |t|) := by rw [← Real.exp_nat_mul]; norm_num
-  have hFt := fun x y (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 ≤ y) (hy1 : y ≤ 1) =>
+  have hsq : Real.exp |t| ^ 2 = Real.exp (2 * |t|) := by rw [← Real.exp_natCast_mul]; norm_num
+  have hFt := fun (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 ≤ y) (hy1 : y ≤ 1) =>
     abs_shiftMap_sub_le hx0 hx1 hy0 hy1 t
-  have hFmt := fun x y (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 ≤ y) (hy1 : y ≤ 1) => by
+  have hFmt := fun (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 ≤ y) (hy1 : y ≤ 1) => by
     have := abs_shiftMap_sub_le hx0 hx1 hy0 hy1 (-t); rwa [abs_neg] at this
   -- `π_t = F_t ∘ π*` and `π* = F_{-t} ∘ π_t`
   have hfwd : respT s₁ s₂ p g t = fun θ => Real.exp t * respStar s₁ s₂ p g θ /
