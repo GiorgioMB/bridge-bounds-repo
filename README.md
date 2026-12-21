@@ -1,12 +1,6 @@
 # BridgeBounds
 
-A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensional results of the paper *Finite-Sample Bounds for Estimating Normalizing Constants by Classification*, an anonymous submission to COLT 2027.
-
-**Keep this repository private while the paper is under double-blind review.**
-
-## Paper version
-
-The statements are checked against the paper of 21 December 2026. Its text is the block between the `BEGIN SHARED TEXT` and `END SHARED TEXT` markers of `submission.tex` and `arxiv.tex`, which has SHA-256 `c56e4b08af32da4a1b6b05dbb6d68334cbd05ad18c2bc2311355f38d1530361d`. Result and equation numbers below refer to that version; the docstrings in the Lean files use the same numbers. When the paper changes, recheck the table against it and update the hash.
+A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensional results of the paper *Finite-Sample Bounds for Estimating Normalizing Constants by Classification*.
 
 ## Building
 
@@ -31,7 +25,7 @@ Every declaration listed below compiles: `lake build` checks it against the pinn
 | Paper result | Lean declarations | File | Differences from the paper statement |
 |---|---|---|---|
 | Lemma 1(b): $W$ is continuous and non-increasing, and strictly decreasing once a draw lies in $A$ | `W_continuous`, `W_antitone`, `W_strictAnti` | `SignReduction` | The formula $W'(c)=-\sum\pi_c(1-\pi_c)$ is not formalized. |
-| Lemma 1(c): if $f>0$ at every posterior draw, $g>0$ at every proposal draw and both samples meet $A$, then $\hat c=\sup\{c:W(c)>0\}$ is the unique root of $W$ | `estimate` (definition), `exists_root_of_meet`, `root_unique` | `SignReduction`, `Root` | Same hypotheses. Not formalized: $\widehat{\mathcal Z}$ is the unique positive solution of eq. (1). |
+| Lemma 1(c): if $f>0$ at every posterior draw, $g>0$ at every proposal draw and both samples meet $A$, then $\hat c=\sup\{c:W(c)>0\}$ is the unique root of $W$ | `estimate` (definition), `exists_root_of_meet`, `root_unique` | `SignReduction`, `Root` | Same hypotheses. Not formalized: $\hat{\mathcal Z}$ is the unique positive solution of eq. (1). |
 | Definition 2: $H$, $I$ and $\beta$ | `overlap`, `overlapI`, `betaOverlap` (definitions), `respStar` (the responsibility $\pi^\star$) | `Overlap`, `ChiSquare` | $n_{\mathrm{ov}}$ and $\sigma_N$ are not separate definitions; they appear in `sigma_neff_two`. |
 | Lemma 3(a): $H=s_1\mathbb E_p\pi^\star=s_2\mathbb E_g(1-\pi^\star)$ | `overlap_eq_s₁_mul`, `overlap_eq_s₂_mul` | `Overlap` | None. |
 | Lemma 3(b): $\varepsilon_B/2\le H\le\varepsilon_B$ | `bayesError` (definition), `overlap_le_bayesError`, `bayesError_le_two_overlap`; pointwise steps `harmonic_le_min`, `min_le_two_harmonic` | `Overlap`, `OverlapPointwise` | Assumes $p$ and $g$ measurable and $p$ integrable, which the paper leaves implicit. |
@@ -49,53 +43,6 @@ Every declaration listed below compiles: `lake build` checks it against the pinn
 | Corollary 15(c), edge bounds: $(s_i+s_j)H^{(2)}_{ij}/(1+\iota_{ij})\le H_{ij}\le(s_i+s_j)H^{(2)}_{ij}$ | `pairMix`, `twoSampleOverlap`, `intrusion` (definitions), `edgeOverlap_eq`, `twoSampleOverlap_eq`, `edgeOverlap_le`, `edgeOverlap_ge`; pointwise step `div_mix_le_div_pair` | `EdgeOverlap`, `OverlapPointwise` | Finite $\Theta$. |
 | Lemma F.3: the characteristic function of a reversible chain, with the eigenvalue $\lambda_\omega$, its simplicity, and parts (i)–(iii) | `lemma_F3` | `CharFunction` | On a finite state space $\Theta$. The constant is $C_\star=1000$; the bounds proved are smaller. |
 | Lemma F.2, first bound: the Bennett-type inequality for reversible chains | `lemma_F2` | `Bennett` | On a finite state space, with only the upper spectral gap (`GapChain`). Stated as $\mathbb E_p\exp\{r\sum_ju(X_j)\}\le\exp\{\cdot\}$, which is equivalent to the paper's bound on the logarithm. The range of $r$ is written $(1-\gamma)e^{rM}<1$: this is the paper's $r<\log\{1/(1-\gamma)\}/M$, and it also covers $\gamma=1$. |
-
-## Why these results
-
-Reader attention is finite, so a result should be easy to verify without being burdensome to read. The formalization therefore covers the paper's main results that current tools allow, and only those: formalizing an immediate corollary costs effort and serves no reader. The probabilistic theorems for Markov chains rest on tools that Mathlib lacks, so for them the formalization covers their two non-routine deterministic steps, Lemmas F.2 and F.3.
-
-By the same rule, two files that were written and compiled were later removed: `MeanVar.lean`, for Lemma C.1, a direct computation, and `PathOverlap.lean`, for the remaining claims of Corollary 15(c), which combine Corollary 15(b) with the edge bounds. Both are in the history of this repository; commit `00d6bb0` is the last that contains them.
-
-## Not formalized
-
-- **Lemma 1:** parts (a) and (d), the formula for $W'$ in (b), and the claim about eq. (1) in (c).
-- **Lemma 3(e):** the asymptotic variance.
-- **Corollary 15(c):** the bounds $\mathrm{BC}_{ij}^2\le I^{(2)}_{ij}\le\mathrm{BC}_{ij}$, the two-sided bound on $R_{1K}$ along a path, and the numbers of draws.
-- **Lemma C.1**, and the second bound of **Lemma F.2**, through $b(\gamma)$.
-- **Probabilistic results:** Theorem 5(b),(c), Corollary 6, Theorems 7 and 8, Proposition 9, Corollary 10, Theorems 13 and 14, Corollary 15(a), and Theorems 18, 19 and 20 (Markov chain draws).
-- **Appendix:** the results of the appendix, except where they are listed above.
-
-## Lemma F.3: setting and proof
-
-The file `CharFunction` states and proves Lemma F.3, the characteristic function of a reversible chain, on a finite state space $\Theta$.
-
-**Setting.**
-- `RevChain Θ` is Assumption 16 on $\Theta$: a stationary law $p>0$; a transition matrix $P$, reversible with respect to $p$; and spectral gaps $\gamma\in(0,1]$ and $\gamma_->0$.
-- The gaps are stated as $(-1+\gamma_-)\Vert v\Vert^2\le\langle v,Pv\rangle\le(1-\gamma)\Vert v\Vert^2$ for real $v$ with $\mathbb E_pv=0$. For the $p$-self-adjoint $P$, this is the paper's $\mathrm{spec}(P|L^2_0)\subset[-1+\gamma_-,1-\gamma]$.
-- `γs` is $\gamma_*=\min(\gamma,\gamma_-)$.
-
-**Objects.**
-- `twist (center y) (ω * I)` is $\chi_\omega=e^{i\omega y^\circ/2}$, and `opK (center y) (ω * I)` is $\mathsf K_\omega$ (`opKLin` is the same operator as a linear map).
-- `charFun (center y) ω k` is $\mathbb E_p\exp\{i\omega\sum_{j=1}^ny^\circ(X_j)\}$ with $n=k+1$, written as a sum over paths of the chain started from $p$.
-- `var y` is $V_y$, and `asympVar y` is $\sigma_y^2=\langle y^\circ,(2\mathsf F-\mathrm{Id})y^\circ\rangle$ with $\mathsf F=(\mathrm{Id}-P+\Pi)^{-1}$. That this formula equals the asymptotic variance is not formalized.
-
-**Statement.** `lemma_F3` states the lemma: there is an absolute constant $C_\star\ge1$ (the proof takes $C_\star=1000$) such that, for $|\omega|\le\gamma_*/16$, $\mathsf K_\omega$ has a single eigenvalue within $\gamma/2$ of one, it is simple (its generalized eigenspace has dimension one), and the characteristic function decomposes with bounds (i), (ii) and (iii).
-
-**Proof.** On a finite space the proof needs no complex analysis.
-- `charFun_eq_bil` (the Markov property) writes the characteristic function as $\mathbb E_p[\chi_\omega\,\mathsf K_\omega^k\chi_\omega]$.
-- `eig_props`: $\lambda_\omega$ is the fixed point of a contraction on the disk $|\mu-1|\le\gamma/4$ (`ContractingWith`), and the only eigenvalue within $\gamma/2$ of one. The block equations on centred functions are solved by coercivity (`coercive`) and finite dimension.
-- `eig_simple`: the eigenvector $\varphi_\omega=1+\psi_\omega$ spans the generalized eigenspace, because every eigenvector of $\lambda_\omega$ is a multiple of $\varphi_\omega$ and $\mathsf K_\omega-\lambda_\omega$ is injective on the bilinear complement of $\varphi_\omega$.
-- `decomposition` (parts (ii) and (iii)): on that complement the centred part contracts by $1-\gamma_*/2$ at each step (`W_step`). This uses the absolute spectral gap $\Vert Pz\Vert\le(1-\gamma_*)\Vert z\Vert$ on centred functions, obtained by polarizing the two one-sided bounds of Assumption 16 (`nrm_opP_le_gap`).
-- `eig_cubic` (part (i)): a direct second-order expansion of the fixed-point equation, with the comparison solution $(i\omega/2)(2\mathsf Fy^\circ-y^\circ)$ and the identity $V+\langle y^\circ,Py^\circ\rangle+\langle y^\circ+Py^\circ,2\mathsf Fy^\circ-y^\circ\rangle=2\sigma_y^2$.
-- `sigma2_nonneg` and `sigma2_add_vr_le` bound $\sigma_y^2$ through $\sigma_y^2=\Vert h\Vert^2-\Vert Ph\Vert^2$ with $h=\mathsf Fy^\circ$.
-
-The proof takes $C_\star=1000$; the bounds it proves are smaller.
-
-## Lemma F.2: setting and proof
-
-The file `Bennett` states and proves the first bound of Lemma F.2, the Bennett-type inequality for reversible chains, on a finite state space $\Theta$. The structure `GapChain` assumes only the upper spectral gap, as the lemma does.
-
-**Proof.** The Markov property (`mgf_eq_ip`), the comparison with the lazy chain (`quad_P_le`), Cauchy–Schwarz with a positive weight (`ip_opT_le_z`), positivity and polarization (`abs_ip_opT_le`, `sq_opT_le`), and the iteration (`ip_iter_le`). Bennett's lemma comes from the pointwise bound `exp_le_bennett`, proved from the exponential series. The key inequality $\gamma\mathbb E_p[e^{ru}/\{z_0-(1-\gamma)e^{ru}\}]\le1$ expands each term as a geometric series of exponentials, applies Bennett's bound term by term (`geom_bennett`), and replaces the stochastic ordering of geometric laws by the closed-form inequality `geomA_anti`.
 
 ## Conventions
 
@@ -120,14 +67,3 @@ The file `Bennett` states and proves the first bound of Lemma F.2, the Bennett-t
 | $\beta_{kl}$ | `betaContrast` | $\mathcal E$ | `energy` |
 | $H_{i,i+1}$ on the path | `pathEdge` | $R_{\mathrm{path}}(\cdot)$, $\Omega$ | `rpathFn`, `pathOmega` |
 | $H^{(2)}_{ij}$ | `twoSampleOverlap` | $\iota_{ij}$ | `intrusion` |
-
-## Module system
-
-Every file is a Lean module:
-- it starts with `module`;
-- it imports with `public import`;
-- its declarations sit in an `@[expose] public section`, so the other files can see them and unfold their definitions.
-
-## AI assistance
-
-The Lean code in this repository was drafted with Claude (Anthropic), an AI assistant, and checked by compiling it with Lean and Mathlib. The author reviewed it and is responsible for its content. Commits containing work drafted with Claude carry the trailer `Co-authored-by: Claude <noreply@anthropic.com>`.
