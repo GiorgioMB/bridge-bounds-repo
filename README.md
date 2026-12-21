@@ -22,7 +22,7 @@ lake exe cache get
 lake build
 ```
 
-`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. Apart from `CharFunction`, which is in progress (see below), the repository contains no `sorry` and no `axiom`.
+`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. The repository contains no `sorry` and no `axiom`.
 
 ## Formalized results
 
@@ -57,9 +57,9 @@ Every declaration listed below compiles: `lake build` checks it against the pinn
 - **Probabilistic results:** Theorem 5(b),(c), Corollary 6, Theorems 7 and 8, Proposition 9, Corollary 10, Theorems 13 and 14, Corollary 15(a), and Theorems 18, 19 and 20 (Markov chain draws).
 - **Appendix:** the results of the appendix, except where they are listed above.
 
-## In progress: Lemma F.3
+## Lemma F.3: written, not yet compiled
 
-The file `CharFunction` states Lemma F.3, the characteristic function of a reversible chain, on a finite state space $\Theta$. It has not been compiled yet.
+The file `CharFunction` states and proves Lemma F.3, the characteristic function of a reversible chain, on a finite state space $\Theta$. The proof contains no `sorry`. It has not been compiled yet, so it is not in the table of formalized results.
 
 **Setting.**
 - `RevChain Θ` is Assumption 16 on $\Theta$: a stationary law $p>0$; a transition matrix $P$, reversible with respect to $p$; and spectral gaps $\gamma\in(0,1]$ and $\gamma_->0$.
@@ -73,18 +73,15 @@ The file `CharFunction` states Lemma F.3, the characteristic function of a rever
 
 **Statement.** `lemma_F3` states the lemma: there is an absolute constant $C_\star\ge1$ (the proof takes $C_\star=1000$) such that, for $|\omega|\le\gamma_*/16$, $\mathsf K_\omega$ has a single eigenvalue within $\gamma/2$ of one, it is simple (its generalized eigenspace has dimension one), and the characteristic function decomposes with bounds (i), (ii) and (iii).
 
-**Proved.**
-- the deduction of `lemma_F3` from the lemmas below;
-- `charFun_eq_bil`, the Markov property;
-- `sigma2_nonneg` and `sigma2_add_vr_le`, through $\sigma_y^2=\Vert h\Vert^2-\Vert Ph\Vert^2$ with $h=\mathsf Fy^\circ$;
-- `eig_props`: $\mathsf K_\omega$ has an eigenvalue $\lambda_\omega$ with $|\lambda_\omega-1|\le\gamma/4$, and it is the only eigenvalue within $\gamma/2$ of one. The eigenvalue is the fixed point of a contraction on the disk $|\mu-1|\le\gamma/4$ (`ContractingWith`); the solutions of the block equations on centred functions exist by coercivity (`coercive`) and finite dimension.
-- the weighted space $L^2(p)$ of complex functions (`ip`, `nrm`, Cauchy–Schwarz, the triangle inequality, centring) and the bounds $\Vert Pu\Vert\le\Vert u\Vert$, $\mathrm{Re}\langle x,Px\rangle\le(1-\gamma)\Vert x\Vert^2$ for centred $x$, and $\Vert(\mathsf K_\omega-P)u\Vert\le2|\omega|\Vert u\Vert$;
-- `meanR_mem_Icc`, `center_isCenteredUnit`, `var_le_quarter`, and the linearity of `opKLin`.
+**Proof.** On a finite space the proof needs no complex analysis.
+- `charFun_eq_bil` (the Markov property) writes the characteristic function as $\mathbb E_p[\chi_\omega\,\mathsf K_\omega^k\chi_\omega]$.
+- `eig_props`: $\lambda_\omega$ is the fixed point of a contraction on the disk $|\mu-1|\le\gamma/4$ (`ContractingWith`), and the only eigenvalue within $\gamma/2$ of one. The block equations on centred functions are solved by coercivity (`coercive`) and finite dimension.
+- `eig_simple`: the eigenvector $\varphi_\omega=1+\psi_\omega$ spans the generalized eigenspace, because every eigenvector of $\lambda_\omega$ is a multiple of $\varphi_\omega$ and $\mathsf K_\omega-\lambda_\omega$ is injective on the bilinear complement of $\varphi_\omega$.
+- `decomposition` (parts (ii) and (iii)): on that complement the centred part contracts by $1-\gamma_*/2$ at each step (`W_step`). This uses the absolute spectral gap $\Vert Pz\Vert\le(1-\gamma_*)\Vert z\Vert$ on centred functions, obtained by polarizing the two one-sided bounds of Assumption 16 (`nrm_opP_le_gap`).
+- `eig_cubic` (part (i)): a direct second-order expansion of the fixed-point equation, with the comparison solution $(i\omega/2)(2\mathsf Fy^\circ-y^\circ)$ and the identity $V+\langle y^\circ,Py^\circ\rangle+\langle y^\circ+Py^\circ,2\mathsf Fy^\circ-y^\circ\rangle=2\sigma_y^2$.
+- `sigma2_nonneg` and `sigma2_add_vr_le` bound $\sigma_y^2$ through $\sigma_y^2=\Vert h\Vert^2-\Vert Ph\Vert^2$ with $h=\mathsf Fy^\circ$.
 
-**Not yet proved (`sorry`).** Each docstring carries the argument, which needs no complex analysis on a finite space:
-- `eig_cubic`: part (i);
-- `eig_simple`;
-- `decomposition`: parts (ii) and (iii).
+The proof takes $C_\star=1000$; the bounds it proves are smaller.
 
 ## Conventions
 
