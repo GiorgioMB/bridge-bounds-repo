@@ -69,7 +69,7 @@ structure RevChain (Θ : Type*) [Fintype Θ] where
 
 namespace RevChain
 
-variable {Θ : Type*} [Fintype Θ] [DecidableEq Θ] (c : RevChain Θ)
+variable {Θ : Type*} [Fintype Θ] (c : RevChain Θ)
 
 /-! ## Definitions -/
 
@@ -88,17 +88,6 @@ def vr (f : Θ → ℝ) : ℝ := ∑ θ, c.p θ * f θ ^ 2
 /-- `Var_p y = E_p (y°)²`. -/
 def var (y : Θ → ℝ) : ℝ := c.vr (c.center y)
 
-/-- The fundamental matrix `𝔉 = (Id - P + Π)⁻¹`, where `Π` maps a function to its mean. -/
-def fundamental : Matrix Θ Θ ℝ :=
-  (1 - Matrix.of c.P + Matrix.of (fun _ θ' => c.p θ'))⁻¹
-
-/-- `⟨f, (2𝔉 - Id) f⟩`; for a centred `f` this is the paper's `σ_P²(f)`. -/
-def sigma2 (f : Θ → ℝ) : ℝ :=
-  ∑ θ, c.p θ * f θ * (((2 : ℝ) • c.fundamental - 1) *ᵥ f) θ
-
-/-- `σ_y² = σ_P²(y) = ⟨y°, (2𝔉 - Id) y°⟩`. -/
-def asympVar (y : Θ → ℝ) : ℝ := c.sigma2 (c.center y)
-
 /-- `P` acting on complex functions. -/
 def opP (u : Θ → ℂ) : Θ → ℂ := fun θ => ∑ θ', (c.P θ θ' : ℂ) * u θ'
 
@@ -110,7 +99,7 @@ def twist (f : Θ → ℝ) (r : ℂ) (θ : Θ) : ℂ := Complex.exp (r * (f θ :
 
 /-- `𝖪(r) u = χ(r) · P (χ(r) · u)`, that is, `P` multiplied on both sides by `χ(r)`. -/
 def opK (f : Θ → ℝ) (r : ℂ) (u : Θ → ℂ) : Θ → ℂ :=
-  fun θ => c.twist f r θ * c.opP (fun θ' => c.twist f r θ' * u θ') θ
+  fun θ => twist f r θ * c.opP (fun θ' => twist f r θ' * u θ') θ
 
 /-- `𝖪(r)` as a linear map on `Θ → ℂ`. -/
 def opKLin (f : Θ → ℝ) (r : ℂ) : Module.End ℂ (Θ → ℂ) where
@@ -157,7 +146,26 @@ lemma center_isCenteredUnit {y : Θ → ℝ} (hy : ∀ θ, 0 ≤ y θ ∧ y θ �
   · simp only [center, abs_le]
     constructor <;> linarith [(hy θ).1, (hy θ).2]
   · simp only [meanR, center, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, c.p_sum, one_mul]
-    simp [meanR]
+    simp
+
+/-- `Var_p y ≤ 1/4` for `y` with values in `[0, 1]`. -/
+lemma var_le_quarter {y : Θ → ℝ} (hy : ∀ θ, 0 ≤ y θ ∧ y θ ≤ 1) : c.var y ≤ 1 / 4 := by
+  -- `E_p (y - m)² ≤ E_p (y - 2 m y + m²) = m - m² ≤ 1/4`, with `m = E_p y`, because `y² ≤ y`.
+  obtain ⟨h0, h1⟩ := c.meanR_mem_Icc hy
+  set m := c.meanR y with hm
+  have hsq : ∀ θ, c.p θ * (y θ - m) ^ 2 ≤ c.p θ * (y θ - 2 * m * y θ + m ^ 2) := by
+    intro θ
+    apply mul_le_mul_of_nonneg_left _ (c.p_pos θ).le
+    nlinarith [(hy θ).1, (hy θ).2]
+  have hsum : ∑ θ, c.p θ * (y θ - 2 * m * y θ + m ^ 2) =
+      (1 - 2 * m) * ∑ θ, c.p θ * y θ + m ^ 2 * ∑ θ, c.p θ := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl (fun θ _ => by ring)
+  have hmy : ∑ θ, c.p θ * y θ = m := rfl
+  calc c.var y = ∑ θ, c.p θ * (y θ - m) ^ 2 := rfl
+    _ ≤ ∑ θ, c.p θ * (y θ - 2 * m * y θ + m ^ 2) := Finset.sum_le_sum fun θ _ => hsq θ
+    _ = (1 - 2 * m) * m + m ^ 2 * 1 := by rw [hsum, hmy, c.p_sum]
+    _ ≤ 1 / 4 := by nlinarith [sq_nonneg (m - 1 / 2)]
 
 /-! ## The proof, step by step -/
 
@@ -171,8 +179,25 @@ Proof plan: for a start `θ`, the sum over paths `x` with `x 0 = θ` of
 the path as `Fin.cons θ x'` (`Fin.consEquiv`); then sum against `p`. -/
 theorem charFun_eq_bil (ω : ℝ) (k : ℕ) :
     c.charFun f ω k =
-      c.bil (c.twist f (ω * I)) ((c.opK f (ω * I))^[k] (c.twist f (ω * I))) := by
+      c.bil (twist f (ω * I)) ((c.opK f (ω * I))^[k] (twist f (ω * I))) := by
   sorry
+
+/-! ### Steps that involve `σ_P²`, through the fundamental matrix -/
+
+section Fundamental
+
+variable [DecidableEq Θ]
+
+/-- The fundamental matrix `𝔉 = (Id - P + Π)⁻¹`, where `Π` maps a function to its mean. -/
+def fundamental : Matrix Θ Θ ℝ :=
+  (1 - Matrix.of c.P + Matrix.of (fun _ θ' => c.p θ'))⁻¹
+
+/-- `⟨f, (2𝔉 - Id) f⟩`; for a centred `f` this is the paper's `σ_P²(f)`. -/
+def sigma2 (f : Θ → ℝ) : ℝ :=
+  ∑ θ, c.p θ * f θ * (Matrix.mulVec ((2 : ℝ) • c.fundamental - 1) f) θ
+
+/-- `σ_y² = σ_P²(y) = ⟨y°, (2𝔉 - Id) y°⟩`. -/
+def asympVar (y : Θ → ℝ) : ℝ := c.sigma2 (c.center y)
 
 /-- `σ_P²(f) ≥ 0`.
 
@@ -273,30 +298,13 @@ Proof plan: with `φ` the eigenvector of `λ_ω` and `Π_ω v = (E_p[φ v] / E_p
 theorem decomposition (hf : c.IsCenteredUnit f) (hV : c.vr f ≤ 1 / 4) {ω : ℝ}
     (hω : |ω| ≤ c.γs / 16) :
     ∃ (a : ℂ) (b : ℕ → ℂ),
-      (∀ k : ℕ, c.bil (c.twist f (ω * I)) ((c.opK f (ω * I))^[k] (c.twist f (ω * I))) =
+      (∀ k : ℕ, c.bil (twist f (ω * I)) ((c.opK f (ω * I))^[k] (twist f (ω * I))) =
         c.eig f hf hV (ω * I) ^ k * a + b k) ∧
       ‖a - 1‖ ≤ 1000 * (|ω| / c.γ + ω ^ 2 * c.vr f) ∧
       ∀ k : ℕ, ‖b k‖ ≤ 1000 * Real.sqrt (c.vr f) * |ω| / c.γs ^ 2 * (1 - c.γs / 2) ^ (k + 1) := by
   sorry
 
-/-- `Var_p y ≤ 1/4` for `y` with values in `[0, 1]`. -/
-lemma var_le_quarter {y : Θ → ℝ} (hy : ∀ θ, 0 ≤ y θ ∧ y θ ≤ 1) : c.var y ≤ 1 / 4 := by
-  -- `E_p (y - m)² ≤ E_p (y - 2 m y + m²) = m - m² ≤ 1/4`, with `m = E_p y`, because `y² ≤ y`.
-  obtain ⟨h0, h1⟩ := c.meanR_mem_Icc hy
-  set m := c.meanR y with hm
-  have hsq : ∀ θ, c.p θ * (y θ - m) ^ 2 ≤ c.p θ * (y θ - 2 * m * y θ + m ^ 2) := by
-    intro θ
-    apply mul_le_mul_of_nonneg_left _ (c.p_pos θ).le
-    nlinarith [(hy θ).1, (hy θ).2]
-  have hsum : ∑ θ, c.p θ * (y θ - 2 * m * y θ + m ^ 2) =
-      (1 - 2 * m) * ∑ θ, c.p θ * y θ + m ^ 2 * ∑ θ, c.p θ := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun θ _ => by ring)
-  have hmy : ∑ θ, c.p θ * y θ = m := rfl
-  calc c.var y = ∑ θ, c.p θ * (y θ - m) ^ 2 := rfl
-    _ ≤ ∑ θ, c.p θ * (y θ - 2 * m * y θ + m ^ 2) := Finset.sum_le_sum fun θ _ => hsq θ
-    _ = (1 - 2 * m) * m + m ^ 2 * 1 := by rw [hsum, hmy, c.p_sum]
-    _ ≤ 1 / 4 := by nlinarith [sq_nonneg (m - 1 / 2)]
+end Fundamental
 
 end RevChain
 
@@ -368,7 +376,7 @@ theorem lemma_F3 :
     · calc ‖c.eig f hf hV ((ω : ℂ) * I) - 1 + (c.asympVar y : ℂ) * (ω : ℂ) ^ 2 / 2‖
           ≤ 33 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ := c.eig_cubic f hf hV hω'
         _ ≤ 1000 * (c.asympVar y + c.var y) * |ω| ^ 3 / c.γ := by
-            show 33 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ ≤
+            change 33 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ ≤
               1000 * (c.sigma2 f + c.vr f) * |ω| ^ 3 / c.γ
             have h1 : 0 ≤ (c.sigma2 f + c.vr f) * |ω| ^ 3 :=
               mul_nonneg (by linarith) (by positivity)
