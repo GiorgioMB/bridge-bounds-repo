@@ -5,17 +5,22 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
-  contents: read # Read access to repository contents
-  pages: write # Write access to GitHub Pages
-  id-token: write # Write access to ID tokens
+  contents: read
+
+# A new push to a branch cancels the build of the previous one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v7
+      # Installs Lean, downloads the Mathlib cache and runs `lake build`.
+      # There is no doc-gen4 step: it documents every import, so all of Mathlib, and it runs
+      # out of memory on a GitHub-hosted runner.
       - uses: leanprover/lean-action@v1
-      - uses: leanprover-community/docgen-action@v1

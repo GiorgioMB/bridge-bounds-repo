@@ -16,7 +16,7 @@ lake exe cache get
 lake build
 ```
 
-`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push and then builds the documentation with doc-gen4. The repository contains no `sorry` and no `axiom`.
+`lake build` checks every declaration in the table below. The workflow `.github/workflows/lean_action_ci.yml` runs the same build on every push. The repository contains no `sorry` and no `axiom`.
 
 ## Formalized results
 
