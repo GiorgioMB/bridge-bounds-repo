@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Self-check of the Markov-chain lemmas changed in the 2026-11-29 revision.
-
+"""Self-check of the Markov-chain lemmas.
 (1) Lemma F.3(i), self-contained proof: for |r| <= gamma/8 the eigenvalue lambda(r) of
     K(r) = e^{r y/2} P e^{r y/2} near one satisfies |lambda(r) - 1| <= 2|r|^2 (sigma_y^2 + V_y);
     its Taylor coefficients satisfy c_1 = 0, c_2 = sigma_y^2/2 and |c_k| <= 2 (8/gamma)^{k-2}(sigma_y^2 + V_y);
