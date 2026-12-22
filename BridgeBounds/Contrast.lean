@@ -16,8 +16,9 @@ The model of `Potential` on a finite space, with `w ≥ 0`, together with the ne
 
 * Lemma 12(a): `φ_l ≤ φ_j ≤ φ_k`, and `u_kl` takes values in `[φ_l, φ_k]`, an interval of
   length `R_kl = φ_k - φ_l`, wherever the mixture is positive (`potential_bounds`);
-* Lemma 12(c), remaining claims: `E_{p_k} u_kl - E_{p_l} u_kl = β_kl R_kl`
-  (`expect_diff_potential`), `∑ⱼ s_j Var_{p_j}(u_kl) = β_kl R_kl` (`sum_variance_eq_beta_mul`),
+* Lemma 12(c), remaining claims: `∑ⱼ s_j Var_{p_j}(u_kl) = β_kl R_kl`
+  (`sum_variance_eq_beta_mul`), `E_{p_k} u_kl - E_{p_l} u_kl = β_kl R_kl`
+  (`expect_diff_eq_beta_mul`, from the form `R_kl - s_k⁻¹ - s_l⁻¹` of `expect_diff_potential`),
   `R_kl ≥ s_k⁻¹ + s_l⁻¹` (`resistance_ge_inv_add_inv`) and `β_kl ∈ [0, 1)`
   (`betaContrast_nonneg`, `betaContrast_lt_one`);
 * Lemma 12(d): for `K = 2`, `R_12 = 1 / H` (`resistance_two`), `β_12 = β`
@@ -109,7 +110,8 @@ theorem potential_bounds (hw : ∀ θ, 0 ≤ w θ) (hs : ∀ k, 0 < s k) (hP : �
 
 /-! ## Lemma 12(c), remaining claims -/
 
-/-- Lemma 12(c): `E_{p_k} u_kl - E_{p_l} u_kl = R_kl - s_k⁻¹ - s_l⁻¹ = β_kl R_kl`. -/
+/-- Lemma 12(c): `E_{p_k} u_kl - E_{p_l} u_kl = R_kl - s_k⁻¹ - s_l⁻¹`. The form `β_kl R_kl` is
+`expect_diff_eq_beta_mul`. -/
 theorem expect_diff_potential (hs : ∀ k, 0 < s k) {k l : ι} (hkl : k ≠ l)
     {φ : ι → ℝ} (hφ : ∀ j, lap s (overlapMat w s P) φ j = unitCurrent k l j) :
     expect w P k (potentialFn s P φ) - expect w P l (potentialFn s P φ) =
@@ -169,6 +171,16 @@ theorem sum_variance_eq_beta_mul (hw : ∀ θ, 0 ≤ w θ) (hs : ∀ k, 0 < s k)
   unfold betaContrast
   field_simp
   ring
+
+/-- Lemma 12(c): `E_{p_k} u_kl - E_{p_l} u_kl = β_kl R_kl`. -/
+theorem expect_diff_eq_beta_mul (hw : ∀ θ, 0 ≤ w θ) (hs : ∀ k, 0 < s k)
+    (hP : ∀ k θ, 0 ≤ P k θ) (hnorm : ∀ k, ∑ θ, w θ * P k θ = 1) {k l : ι} (hkl : k ≠ l)
+    {φ : ι → ℝ} (hφ : ∀ j, lap s (overlapMat w s P) φ j = unitCurrent k l j) :
+    expect w P k (potentialFn s P φ) - expect w P l (potentialFn s P φ) =
+      betaContrast s k l (φ k - φ l) * (φ k - φ l) :=
+  (expect_diff_potential hs hkl hφ).trans
+    ((sum_variance_potential hs hP hkl hφ).symm.trans
+      (sum_variance_eq_beta_mul hw hs hP hnorm hkl hφ))
 
 end Model
 
