@@ -1,6 +1,6 @@
 # BridgeBounds
 
-A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensional results of the paper *Finite-Sample Bounds for Estimating Normalizing Constants by Classification*.
+A Lean 4 formalization, with Mathlib, of the deterministic and finite-dimensional results of the paper *Finite-Sample Bounds for Estimating Normalizing Constants by Classification*. The folder `code/` holds the script behind Table G.1 of the paper and numerical self-checks; see `code/README.md`.
 
 ## Building
 
