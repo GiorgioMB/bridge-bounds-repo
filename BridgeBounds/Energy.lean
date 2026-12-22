@@ -22,8 +22,9 @@ For the potential `φ` of the unit current from `k` to `l`, that is `𝓗 φ = e
 * Lemma 12(a): `φ_l ≤ φ_j ≤ φ_k` (`sink_le_potential`, `potential_le_source`);
 * `dirichlet`: `(ψ_k - ψ_l)² ≤ ℰ(ψ, ψ) R_kl` for every `ψ`, the principle behind the lower
   bound of Corollary 15(b);
-* Corollary 15(b), upper bound: for every path from `k` to `l` without repeated vertices,
-  `R_kl ≤ ∑ᵢ 1 / H_{j_i j_{i+1}}` (`series_bound`).
+* Corollary 15(b), upper bound: for every path from `k` to `l`, which may repeat vertices,
+  `R_kl ≤ ∑ᵢ 1 / H_{j_i j_{i+1}}` (`series_bound`), because the unit current through an edge is at
+  most one (`edge_current_le_one`).
 
 Connectivity of the overlap graph enters as `hker`: the kernel of `lap s O` is the constants.
 -/
@@ -185,94 +186,86 @@ theorem resistance_ge_of_test (hrow : ∀ j, ∑ i, O j i = 1)
 
 /-! ## Corollary 15(b), upper bound -/
 
-/-- Corollary 15(b), upper bound: for every path `k = j 0, j 1, …, j r = l` without repeated
-vertices and with positive edge overlaps, `R_kl ≤ ∑ᵢ 1 / H_{j_i j_{i+1}}`. -/
+omit [DecidableEq ι] in
+/-- The sum of a nonnegative `T` over ordered pairs contains `T a b + T b a`, for `a ≠ b`. -/
+lemma add_swap_le_sum {T : ι → ι → ℝ} (hT : ∀ x y, 0 ≤ T x y) {a b : ι} (hab : a ≠ b) :
+    T a b + T b a ≤ ∑ x, ∑ y, T x y := by
+  classical
+  have ha : T a b ≤ ∑ y, T a y :=
+    Finset.single_le_sum (fun y _ => hT a y) (Finset.mem_univ b)
+  have hb : T b a ≤ ∑ y, T b y :=
+    Finset.single_le_sum (fun y _ => hT b y) (Finset.mem_univ a)
+  have hpair : ∑ x ∈ ({a, b} : Finset ι), ∑ y, T x y = ∑ y, T a y + ∑ y, T b y :=
+    Finset.sum_pair hab
+  have hsub : ∑ x ∈ ({a, b} : Finset ι), ∑ y, T x y ≤ ∑ x, ∑ y, T x y :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+      fun x _ _ => Finset.sum_nonneg fun y _ => hT x y
+  linarith
+
+/-- The unit current through an edge is at most one: `H_ab (φ_a - φ_b) ≤ 1`.
+
+If `φ_a > φ_b`, let `ψ` be the indicator of `{j : φ_a ≤ φ_j}`. By Green's identity,
+`ℰ(ψ, φ) = ψ_k - ψ_l ≤ 1`. Every term of `ℰ(ψ, φ)` is nonnegative, because `ψ` is a non-decreasing
+function of `φ`, and the terms of `(a, b)` and `(b, a)` add up to `H_ab (φ_a - φ_b)`. -/
+theorem edge_current_le_one (hrow : ∀ j, ∑ i, O j i = 1)
+    (hrev : ∀ i j, s i * O i j = s j * O j i) (hC : ∀ a b, 0 ≤ s a * O a b) {k l : ι}
+    {φ : ι → ℝ} (hφ : ∀ j, lap s O φ j = unitCurrent k l j) (a b : ι) :
+    s a * O a b * (φ a - φ b) ≤ 1 := by
+  rcases le_or_gt (φ a) (φ b) with hab | hab
+  · have h := mul_nonneg (hC a b) (sub_nonneg.mpr hab)
+    linarith
+  obtain ⟨ψ, hψ1, hψ0⟩ : ∃ ψ : ι → ℝ, (∀ j, φ a ≤ φ j → ψ j = 1) ∧ ∀ j, φ j < φ a → ψ j = 0 :=
+    ⟨fun j => if φ a ≤ φ j then 1 else 0, fun _ h => ite_eq_left h,
+      fun _ h => ite_eq_right (not_le.mpr h)⟩
+  have hgreen : ψ k - ψ l = energy s O ψ φ := by
+    rw [← green hrow hrev, ← sum_mul_unitCurrent ψ k l]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hφ j]
+  have hk : ψ k ≤ 1 := by
+    rcases le_or_gt (φ a) (φ k) with h | h
+    · exact (hψ1 k h).le
+    · rw [hψ0 k h]
+      exact zero_le_one
+  have hl : 0 ≤ ψ l := by
+    rcases le_or_gt (φ a) (φ l) with h | h
+    · rw [hψ1 l h]
+      exact zero_le_one
+    · exact (hψ0 l h).ge
+  have hterm : ∀ x y, 0 ≤ s x * O x y * (ψ x - ψ y) * (φ x - φ y) := by
+    intro x y
+    have h : 0 ≤ (ψ x - ψ y) * (φ x - φ y) := by
+      rcases le_or_gt (φ a) (φ x) with hx | hx <;> rcases le_or_gt (φ a) (φ y) with hy | hy
+      · simp [hψ1 x hx, hψ1 y hy]
+      · rw [hψ1 x hx, hψ0 y hy]
+        linarith
+      · rw [hψ0 x hx, hψ1 y hy]
+        linarith
+      · simp [hψ0 x hx, hψ0 y hy]
+    calc (0 : ℝ) ≤ s x * O x y * ((ψ x - ψ y) * (φ x - φ y)) := mul_nonneg (hC x y) h
+      _ = s x * O x y * (ψ x - ψ y) * (φ x - φ y) := by ring
+  have hpair : s a * O a b * (ψ a - ψ b) * (φ a - φ b) +
+      s b * O b a * (ψ b - ψ a) * (φ b - φ a) ≤
+        ∑ x, ∑ y, s x * O x y * (ψ x - ψ y) * (φ x - φ y) :=
+    add_swap_le_sum (a := a) (b := b) hterm fun h => hab.ne' (congrArg φ h)
+  rw [hψ1 a le_rfl, hψ0 b hab, hrev b a] at hpair
+  unfold energy at hgreen
+  linarith
+
+/-- Corollary 15(b), upper bound: for every path `k = j 0, j 1, …, j r = l` with positive edge
+overlaps, `R_kl ≤ ∑ᵢ 1 / H_{j_i j_{i+1}}`. The path may repeat vertices. Each step satisfies
+`φ_{j_i} - φ_{j_{i+1}} ≤ 1 / H_{j_i j_{i+1}}` (`edge_current_le_one`), and the steps telescope. -/
 theorem series_bound (hrow : ∀ j, ∑ i, O j i = 1) (hrev : ∀ i j, s i * O i j = s j * O j i)
     (hC : ∀ a b, 0 ≤ s a * O a b) {k l : ι} {φ : ι → ℝ}
     (hφ : ∀ j, lap s O φ j = unitCurrent k l j) (j : ℕ → ι) (r : ℕ) (hj0 : j 0 = k)
-    (hjr : j r = l) (hinj : ∀ a ≤ r, ∀ b ≤ r, j a = j b → a = b)
-    (hpos : ∀ i < r, 0 < s (j i) * O (j i) (j (i + 1))) :
+    (hjr : j r = l) (hpos : ∀ i < r, 0 < s (j i) * O (j i) (j (i + 1))) :
     φ k - φ l ≤ ∑ i ∈ Finset.range r, 1 / (s (j i) * O (j i) (j (i + 1))) := by
-  -- the drop of `φ` along the path telescopes
   have htel : ∑ i ∈ Finset.range r, (φ (j i) - φ (j (i + 1))) = φ (j 0) - φ (j r) :=
     Finset.sum_range_sub' (fun i => φ (j i)) r
   rw [hj0, hjr] at htel
-  -- Cauchy–Schwarz along the path
-  have hCS : (∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) * (φ (j i) - φ (j (i + 1))) *
-        (1 / (s (j i) * O (j i) (j (i + 1))))) ^ 2 ≤
-      (∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) * (φ (j i) - φ (j (i + 1))) ^ 2) *
-        ∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) *
-          (1 / (s (j i) * O (j i) (j (i + 1)))) ^ 2 :=
-    weighted_cauchy_schwarz (Finset.range r) (fun i => s (j i) * O (j i) (j (i + 1)))
-      (fun i => φ (j i) - φ (j (i + 1))) (fun i => 1 / (s (j i) * O (j i) (j (i + 1))))
-      fun i hi => (hpos i (Finset.mem_range.mp hi)).le
-  have e1 : ∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) * (φ (j i) - φ (j (i + 1))) *
-      (1 / (s (j i) * O (j i) (j (i + 1)))) =
-      ∑ i ∈ Finset.range r, (φ (j i) - φ (j (i + 1))) := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hc : s (j i) * O (j i) (j (i + 1)) ≠ 0 := (hpos i (Finset.mem_range.mp hi)).ne'
-    have hs' : s (j i) ≠ 0 := left_ne_zero_of_mul hc
-    have hO' : O (j i) (j (i + 1)) ≠ 0 := right_ne_zero_of_mul hc
-    field_simp
-  have e2 : ∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) *
-      (1 / (s (j i) * O (j i) (j (i + 1)))) ^ 2 =
-      ∑ i ∈ Finset.range r, 1 / (s (j i) * O (j i) (j (i + 1))) := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hc : s (j i) * O (j i) (j (i + 1)) ≠ 0 := (hpos i (Finset.mem_range.mp hi)).ne'
-    have hs' : s (j i) ≠ 0 := left_ne_zero_of_mul hc
-    have hO' : O (j i) (j (i + 1)) ≠ 0 := right_ne_zero_of_mul hc
-    field_simp
-  rw [e1, e2, htel] at hCS
-  -- the path edges are distinct, so their energy is at most the total energy
-  have hpath : ∑ i ∈ Finset.range r,
-      s (j i) * O (j i) (j (i + 1)) * (φ (j i) - φ (j (i + 1))) ^ 2 ≤ energy s O φ φ := by
-    have hinj₁ : ∀ a ∈ Finset.range r, ∀ b ∈ Finset.range r,
-        (j a, j (a + 1)) = (j b, j (b + 1)) → a = b := by
-      intro a ha b hb hab
-      rw [Finset.mem_range] at ha hb
-      exact hinj a ha.le b hb.le (Prod.mk.inj hab).1
-    have hinj₂ : ∀ a ∈ Finset.range r, ∀ b ∈ Finset.range r,
-        (j (a + 1), j a) = (j (b + 1), j b) → a = b := by
-      intro a ha b hb hab
-      rw [Finset.mem_range] at ha hb
-      exact hinj a ha.le b hb.le (Prod.mk.inj hab).2
-    have hdisj : Disjoint ((Finset.range r).image fun i => (j i, j (i + 1)))
-        ((Finset.range r).image fun i => (j (i + 1), j i)) := by
-      rw [Finset.disjoint_left]
-      intro p hp₁ hp₂
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hp₁
-      obtain ⟨b, hb, hba⟩ := Finset.mem_image.mp hp₂
-      rw [Finset.mem_range] at ha hb
-      have h1 : b + 1 = a := hinj (b + 1) (by omega) a (by omega) (Prod.mk.inj hba).1
-      have h2 : b = a + 1 := hinj b (by omega) (a + 1) (by omega) (Prod.mk.inj hba).2
-      omega
-    have hsum₁ : ∑ p ∈ (Finset.range r).image (fun i => (j i, j (i + 1))), pairEnergy s O φ p =
-        ∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) * (φ (j i) - φ (j (i + 1))) ^ 2 :=
-      Finset.sum_image hinj₁
-    have hsum₂ : ∑ p ∈ (Finset.range r).image (fun i => (j (i + 1), j i)), pairEnergy s O φ p =
-        ∑ i ∈ Finset.range r, s (j i) * O (j i) (j (i + 1)) * (φ (j i) - φ (j (i + 1))) ^ 2 := by
-      rw [Finset.sum_image hinj₂]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      change s (j (i + 1)) * O (j (i + 1)) (j i) * (φ (j (i + 1)) - φ (j i)) ^ 2 = _
-      rw [hrev (j (i + 1)) (j i)]
-      ring
-    have hsub := Finset.sum_le_sum_of_subset_of_nonneg
-      (Finset.subset_univ (((Finset.range r).image fun i => (j i, j (i + 1))) ∪
-        ((Finset.range r).image fun i => (j (i + 1), j i))))
-      (fun p _ _ => pairEnergy_nonneg (s := s) (O := O) hC φ p)
-    rw [Finset.sum_union hdisj, hsum₁, hsum₂, sum_pairEnergy] at hsub
-    linarith
-  -- conclude from `R² ≤ R · ∑ 1/H` and `R ≥ 0`
-  have hR : φ k - φ l = energy s O φ φ := resistance_eq_energy hrow hrev hφ
-  have hRnn : 0 ≤ φ k - φ l := by rw [hR]; exact energy_self_nonneg hC φ
-  have hS : 0 ≤ ∑ i ∈ Finset.range r, 1 / (s (j i) * O (j i) (j (i + 1))) :=
-    Finset.sum_nonneg fun i hi => (one_div_pos.mpr (hpos i (Finset.mem_range.mp hi))).le
-  have h4 : (φ k - φ l) ^ 2 ≤
-      (φ k - φ l) * ∑ i ∈ Finset.range r, 1 / (s (j i) * O (j i) (j (i + 1))) :=
-    hCS.trans (mul_le_mul_of_nonneg_right (hpath.trans hR.ge) hS)
-  rcases eq_or_lt_of_le hRnn with h0 | hRpos
-  · rw [← h0]; exact hS
-  · nlinarith
+  rw [← htel]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [le_div_iff₀ (hpos i (Finset.mem_range.mp hi)), mul_comm]
+  exact edge_current_le_one hrow hrev hC hφ (j i) (j (i + 1))
 
 /-! ## Lemma 12(a): the maximum principle -/
 
