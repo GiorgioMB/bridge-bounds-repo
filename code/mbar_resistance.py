@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Effective resistance and the efficient variance of MBAR (Table G.1 of the paper).
+"""Effective resistance and the efficient variance of MBAR (Table G.1 and Figure 2 of the paper).
 
 K = 5 unnormalized Gaussians q_k = Z_k N(2(k-1), 1), log Z_k = k - 1, with n draws from each.
 Population quantities (pairwise overlaps H_kl, the overlap Laplacian, the effective resistance
 R_15, the factor beta_15 and the efficient standard deviation sigma_15) are computed by
 quadrature; MBAR is computed by Newton steps with backtracking. For comparison, the two-sample
-optimal bridge uses the draws of p_1 and p_5 only. Also computes the two-sided path bounds of the annealing-path corollary. Writes results.sty (every number
-quoted in the paper, the caption and the body of Table G.1, as LaTeX macros) to --outdir (default: the
-folder of this file) and the raw output results.json next to this file.
+optimal bridge uses the draws of p_1 and p_5 only. Also computes the two-sided path bounds of the
+annealing-path corollary, and the numbers of Figure 2 (the edge resistances of the network, and the
+resistance of a path of K Gaussians against the direct resistance of its ends, for K = 2,...,7).
+Writes results.sty (every number quoted in the paper, the caption and the body of Table G.1, and the
+points plotted in Figure 2, as LaTeX macros) to --outdir (default: the folder of this file) and the raw
+output results.json next to this file.
 Usage: python3 mbar_resistance.py [--reps R] [--seed S] [--outdir DIR]
 """
 import argparse, json, os
 
-__version__ = "2026-12-21"
+__version__ = "2026-12-28"
 import numpy as np
 from scipy import integrate
 from scipy.special import logsumexp
@@ -40,7 +43,7 @@ def population(s):
 
 
 def resistance(Lap, k, l):
-    a = np.zeros(K); a[k], a[l] = 1.0, -1.0
+    a = np.zeros(len(Lap)); a[k], a[l] = 1.0, -1.0
     return float(a @ np.linalg.pinv(Lap) @ a)
 
 
@@ -115,6 +118,8 @@ def main():
            "H_adjacent": [float(H[k, k + 1]) for k in range(K - 1)], "H15_two_sample": H2, "rows": []}
     pb = path_bounds(s, H)
     out["path_bounds"] = pb
+    net = network(H, R15, Rmax, beta15, H2)
+    out["network"] = net
     for n in [20, 50, 200, 1000]:
         N = K * n
         sigma = np.sqrt(beta15 * R15 / N)
@@ -159,6 +164,12 @@ def main():
     def sci(x):
         m, e = f"{x:.1e}".split("e")
         return f"{m}\\times10^{{{int(e)}}}"
+    def sci0(x):
+        m, e = f"{x:.0e}".split("e")
+        return f"{m}\\times10^{{{int(e)}}}"
+    def points(rows, key):
+        """Points (distance, log10 of the resistance) for the right panel of Figure 2."""
+        return " ".join(f"({row['d']:g},{np.log10(row[key]):.3f})" for row in rows)
     macros = {
         "numCodeVersion": __version__, "numReps": str(args.reps), "numSeed": str(args.seed),
         "numRfifteen": f"{R15:.1f}", "numRpath": f"{Rpath:.1f}", "numRmax": f"{Rmax:.1f}",
@@ -168,6 +179,13 @@ def main():
         "numPathLower": f"{pb['lower']:.1f}", "numPathUpper": f"{pb['upper']:.1f}",
         "numRatioMin": f"{min(ratios):.2f}", "numRatioMax": f"{max(ratios):.2f}",
         "numCovMin": f"{min(covs):.3f}", "numCovMax": f"{max(covs):.3f}", "numNovTwoMax": f"{max(nov2):.3f}",
+        # Figure 2 and the text that refers to it
+        "numEdgeEnd": f"{net['edge_end']:.1f}", "numEdgeMid": f"{net['edge_mid']:.1f}",
+        "numEdgeSkip": f"{round(net['edge_skip'], -1):.0f}", "numEdgeFar": sci0(net["edge_far"]),
+        "numResTwo": sci(net["direct"]), "numDrawsPath": f"{round(net['draws_path'], -2):.0f}",
+        "numDrawsTwo": sci(net["draws_direct"]), "numCountTwo": f"{net['count_direct']:.2f}",
+        "numCondition": sci(net["condition"]), "numPathCoef": f"{net['path_coef']:.1f}",
+        "netPathPoints": points(net["scaling"], "path"), "netDirectPoints": points(net["scaling"], "direct"),
     }
     cap = ("Root mean squared error (RMSE) of MBAR for $\\log(Z_5/Z_1)$, against its asymptotic standard deviation "
            "$\\sigma_{15}$; coverage: the fraction of replications with error within $\\pm1.96\\,\\sigma_{15}$; finite: the "
@@ -204,6 +222,30 @@ def path_bounds(s, H):
     S = float(np.sum(1.0 / I2))
     return {"I2": I2.tolist(), "iota": eps.tolist(), "Omega": float(Omega), "Omega_over_Rpath": float(omega),
             "lower": 2 * K / (1 + omega) * S, "upper": 2 * (1 + float(eps.max())) * K * S}
+
+
+def network(H, R15, Rmax, beta15, H2, delta=0.05, sd=0.1):
+    """Numbers of Figure 2: resistances of the wires, draws for standard deviation sd of log(Z_5/Z_1) through
+    the path and with the two ends alone (the asymptotic variances are beta R / N in both cases), the overlap
+    count N H of the two ends at the path's number of draws, the condition of Theorem 13 at level delta, and
+    path against direct resistance for K = 2,...,7 unit Gaussians with spacing 2."""
+    LK = (K - 1) * np.log(5) + np.log(4 / delta)
+    draws_path = beta15 * R15 / sd ** 2
+    rows = []
+    for k in range(2, 8):
+        mu = 2.0 * np.arange(k)
+        x = np.linspace(-14, mu[-1] + 14, 400001)
+        P = norm.pdf(x[None, :], mu[:, None], 1.0)
+        m = P.mean(0)
+        h = np.array([[integrate.trapezoid(P[i] * P[j] / m, x) / k ** 2 if i != j else 0.0 for j in range(k)]
+                      for i in range(k)])
+        direct = 1 / integrate.trapezoid(0.5 * P[0] * P[-1] / (P[0] + P[-1]), x)
+        rows.append({"K": k, "d": float(mu[-1]), "path": resistance(np.diag(h.sum(1)) - h, 0, k - 1),
+                     "direct": float(direct)})
+    return {"edge_end": float(1 / H[0, 1]), "edge_mid": float(1 / H[1, 2]), "edge_skip": float(1 / H[0, 2]),
+            "edge_far": float(1 / H[0, 3]), "direct": float(1 / H2), "draws_path": float(draws_path),
+            "draws_direct": float((1 / H2 - 4) / sd ** 2), "count_direct": float(draws_path * H2),
+            "condition": float(200 * Rmax * LK), "path_coef": float(R15 / (K * (K - 1))), "scaling": rows}
 
 
 def population_two():
